@@ -3,6 +3,33 @@ Contributing
 
 KAD is a personal project which I try to maintain the the best of my ability on the side.  I have had a hard time keeping up with the maintenance in recent years, mainly due to time, but I do intend to continue to maintain this project.
 
+Common tasks
+------------
+
+`make help` lists everything; the main targets are:
+
+```bash
+make test       # run every test
+make report     # compare with the golden files and open the visual report
+make update     # accept the current renders as the new golden files
+make check      # formatting, vet and tests: what a release requires
+```
+
+Releases
+--------
+
+Releases are annotated semantic-version tags on `master`.  `make release` refuses to tag unless the working tree is clean, `master` is checked out and `make check` passes:
+
+```bash
+make version                # latest release tag
+make next-version BUMP=minor  # what the next tag would be
+make release BUMP=minor     # tag it: BUMP=patch (default), minor or major
+make release VERSION=v0.1.0 # or name the version
+make push-release           # push master and the new tag to origin
+```
+
+Tagging is local until `make push-release`, so a wrong tag can still be removed with `git tag -d <tag>`.  While the version is `v0.x`, minor releases may break the API; from `v2` on, Go requires the module path to end in `/v2`.
+
 Testing
 -------
 

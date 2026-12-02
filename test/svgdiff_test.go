@@ -358,11 +358,29 @@ func canonical(in []pt) []pt {
 	return pts
 }
 
-// samePoly reports whether two canonical rings describe the same outline.
+// samePoly reports whether two canonical rings describe the same outline: the same
+// vertices, or, when the vertex lists differ (a jog smaller than the tolerance can be
+// cleaned up differently after rounding), outlines that lie within tolerance of each other.
 func samePoly(a, b []pt) bool {
-	if len(a) != len(b) {
-		return false
+	if len(a) == len(b) && sameRing(a, b) {
+		return true
 	}
+	if len(a) == 0 || len(b) == 0 || math.Abs(perimeter(a)-perimeter(b)) > geomTol*float64(len(a)+len(b)) {
+		return false // a spike or retraced edge changes the cut length even when it stays on the outline
+	}
+	return nearOutline(a, b) && nearOutline(b, a)
+}
+
+func perimeter(r []pt) float64 {
+	l := 0.0
+	for i := range r {
+		q := r[(i+1)%len(r)]
+		l += math.Hypot(q.X-r[i].X, q.Y-r[i].Y)
+	}
+	return l
+}
+
+func sameRing(a, b []pt) bool {
 	if len(a) == 0 {
 		return true
 	}
@@ -382,6 +400,35 @@ func samePoly(a, b []pt) bool {
 		}
 	}
 	return false
+}
+
+// nearOutline reports whether every edge of ring a, sampled at its ends and along its
+// length, lies within tolerance of ring b's outline.
+func nearOutline(a, b []pt) bool {
+	for i := range a {
+		p, q := a[i], a[(i+1)%len(a)]
+		for _, f := range []float64{0, 0.25, 0.5, 0.75} {
+			s := pt{p.X + (q.X-p.X)*f, p.Y + (q.Y-p.Y)*f}
+			if distToRing(s, b) > geomTol {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func distToRing(p pt, r []pt) float64 {
+	best := math.Inf(1)
+	for i := range r {
+		a, b := r[i], r[(i+1)%len(r)]
+		dx, dy := b.X-a.X, b.Y-a.Y
+		t := 0.0
+		if l := dx*dx + dy*dy; l > 0 {
+			t = math.Max(0, math.Min(1, ((p.X-a.X)*dx+(p.Y-a.Y)*dy)/l))
+		}
+		best = math.Min(best, math.Hypot(p.X-(a.X+t*dx), p.Y-(a.Y+t*dy)))
+	}
+	return best
 }
 
 type layerDiff struct {
@@ -414,7 +461,7 @@ func compareDrawings(exp, act *drawing) *layerDiff {
 		found := -1
 		eb := ep.bounds()
 		for j, ap := range act.Polys {
-			if used[j] || len(ap.Pts) != len(ep.Pts) {
+			if used[j] {
 				continue
 			}
 			ab := ap.bounds()
@@ -504,14 +551,16 @@ func TestCompareDrawings(t *testing.T) {
 		"extra points":        head + `<polygon points="1,1 5,1 9,1 9,9 9,9 1,9 1,1" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
 		"rounding":            head + `<polygon points="1.0004,1 9,0.9996 9,9 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
 		"as paths":            head + `<path d="M1 1H9V9L1 9Z m10 0 h8 v8 h-8 z" fill="none" stroke="black" stroke-width="0.05mm"/></svg>`,
+		"sub-tolerance jog":   head + `<polygon points="1,1 9,1 9,4 8.999,4 8.999,6 9,6 9,9 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
 		"attribute style mix": head + `<g><polygon points="1,1 9,1 9,9 1,9" fill="none" stroke="black" stroke-width="0.05mm"/><polygon points="11,1 19,1 19,9 11,9" fill="none" stroke="black" stroke-width="0.05mm"/></g></svg>`,
 	}
 	differ := map[string]string{
-		"vertex moved":   head + `<polygon points="1,1 9,1 9,9.01 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
-		"polygon gone":   head + `<polygon points="1,1 9,1 9,9 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
-		"size changed":   `<svg width="21mm" height="10mm" viewBox="0 0 20 10"><polygon points="1,1 9,1 9,9 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
-		"style changed":  head + `<polygon points="1,1 9,1 9,9 1,9" style="fill:none;stroke-width:0.1mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.1mm;stroke:black"/></svg>`,
-		"spike is shape": head + `<polygon points="1,1 9,1 5,1 9,1 9,9 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
+		"vertex moved":       head + `<polygon points="1,1 9,1 9,9.01 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
+		"polygon gone":       head + `<polygon points="1,1 9,1 9,9 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
+		"size changed":       `<svg width="21mm" height="10mm" viewBox="0 0 20 10"><polygon points="1,1 9,1 9,9 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
+		"style changed":      head + `<polygon points="1,1 9,1 9,9 1,9" style="fill:none;stroke-width:0.1mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.1mm;stroke:black"/></svg>`,
+		"vertices reordered": head + `<polygon points="1,1 9,9 9,1 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
+		"spike is shape":     head + `<polygon points="1,1 9,1 5,1 9,1 9,9 1,9" style="fill:none;stroke-width:0.05mm;stroke:black"/><polygon points="11,1 19,1 19,9 11,9" style="fill:none;stroke-width:0.05mm;stroke:black"/></svg>`,
 	}
 	exp, err := parseSVG([]byte(base))
 	if err != nil {

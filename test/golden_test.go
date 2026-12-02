@@ -99,34 +99,35 @@ type plateSummary struct {
 }
 
 type rendering struct {
-	Plates []string          // layer names, in the order the engine lists them
-	SVG    map[string][]byte // SVG file content by layer name
+	Plates []string                     // layer names, in the order the engine lists them
+	SVG    map[string][]byte            // SVG file content by layer name
+	Files  map[string]map[string][]byte // every file, by layer name and format
 	Result resultSummary
 }
 
 // render draws one case through the public API and collects the SVG of every plate.
 // It is the only code here that knows how the engine hands back its files.
-func render(name string, input []byte, dir string) (*rendering, error) {
+func render(name string, input []byte, formats ...string) (*rendering, error) {
 	cad := kad.New()
 	if err := json.Unmarshal(input, cad); err != nil {
 		return nil, fmt.Errorf("decoding the case: %w", err)
 	}
-	cad.Result.Formats = []string{"svg"} // DXF and EPS come from external tools; not compared
+	if len(formats) == 0 {
+		formats = []string{kad.FormatSVG}
+	}
+	cad.Result.Formats = formats
 	cad.Hash = name
-	cad.FileStore = kad.STORE_LOCAL
-	cad.FileDirectory = dir + string(filepath.Separator)
-	cad.FileServePath = "/"
 	if err := cad.Draw(); err != nil {
 		return nil, fmt.Errorf("Draw: %w", err)
 	}
-	r := &rendering{Plates: cad.Result.Plates, SVG: map[string][]byte{}}
+	r := &rendering{Plates: cad.Result.Plates, SVG: map[string][]byte{}, Files: map[string]map[string][]byte{}}
 	for _, layer := range cad.Result.Plates {
-		data, err := os.ReadFile(filepath.Join(dir, fmt.Sprintf("%s_%s.svg", name, layer)))
-		if err != nil {
-			return nil, err
-		}
-		r.SVG[layer] = data
 		d := cad.Result.Details[layer]
+		r.Files[layer] = map[string][]byte{}
+		for _, e := range d.Exports {
+			r.Files[layer][e.Ext] = e.Data
+		}
+		r.SVG[layer] = r.Files[layer][kad.FormatSVG]
 		r.Result.Plates = append(r.Result.Plates, plateSummary{
 			Layer: layer, Name: d.Name, Width: round3(d.Width), Height: round3(d.Height), Area: round3(d.Area),
 		})
@@ -219,7 +220,7 @@ func checkCase(t *testing.T, c goldenCase) *caseResult {
 	res := &caseResult{Name: c.Name, Description: c.Description, Input: string(c.Input), Status: statusSame}
 	dir := filepath.Join(goldenDir, c.Name)
 
-	r, err := render(c.Name, c.Input, t.TempDir())
+	r, err := render(c.Name, c.Input)
 	if err != nil {
 		res.Status = statusError
 		res.Issues = append(res.Issues, "render failed: "+err.Error())

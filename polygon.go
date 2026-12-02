@@ -59,7 +59,7 @@ func (ps Path) RotatePath(r float64, a Point) {
 	}
 }
 
-// SplitOnAxis path to be drawn by SVGo
+// SplitOnAxis returns the x and the y coordinates of the path as two slices.
 func (ps Path) SplitOnAxis() ([]float64, []float64) {
 	xs := make([]float64, 0)
 	ys := make([]float64, 0)

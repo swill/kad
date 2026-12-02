@@ -1,0 +1,14 @@
+{
+  "description": "GitHub #26: with a large corner radius, mount holes placed at half the edge width are cut into by the rounded corners.",
+  "fillet": 10,
+  "layout": [
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ],
+  "case": {"case-type": "sandwich", "mount-holes-num": 4, "mount-holes-size": 3, "mount-holes-edge": 6},
+  "top-padding": 8,
+  "left-padding": 8,
+  "right-padding": 8,
+  "bottom-padding": 8
+}
