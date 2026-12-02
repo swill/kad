@@ -1,0 +1,8 @@
+{
+  "description": "Per-key switch rotation (_r) and stabilizer rotation (_rs), including 180° (upside-down) stabilizers.",
+  "layout": [
+    ["", {"_r": 15}, "", {"_r": 45}, "", {"_r": 90}, ""],
+    [{"w": 2, "_r": 30}, "", {"w": 2, "_rs": 180}, "", {"w": 2.25, "_rs": 180, "_s": 2}, ""],
+    [{"w": 6.25, "_rs": 180}, ""]
+  ]
+}

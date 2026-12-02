@@ -1,111 +1,13 @@
 package kad
 
 import (
-	"encoding/json"
-	"strings"
 	"testing"
 
 	clipper "github.com/swill/go.clipper"
 	"github.com/swill/kad"
 )
 
-func TestUsageWithJSON(t *testing.T) {
-	json_str := `{
-		"switch-type":3,
-		"stab-type":1,
-		"layout":[
-			["Num Lock","/","*","-"],
-			[{"f":3},"7\nHome","8\n↑","9\nPgUp",{"h":2}," "],
-			["4\n←","5","6\n→"],["1\nEnd","2\n↓","3\nPgDn",{"h":2},"Enter"],
-			[{"w":2},"0\nIns",".\nDel"]
-		],
-		"case": {
-			"case-type":"sandwich",
-			"usb-location":100,
-			"usb-width":12,
-			"mount-holes-num":4,
-			"mount-holes-size":3,
-			"mount-holes-edge":6
-		},
-		"top-padding":9,
-		"left-padding":9,
-		"right-padding":9,
-		"bottom-padding":9,
-		"fillet":3
-	}`
-
-	cad := kad.New()
-
-	// force only SVG output
-	cad.Result.Formats = []string{"svg"}
-
-	// populate the kad object with the request POST json, oh and get the hash...
-	decoder := json.NewDecoder(strings.NewReader(json_str))
-	err := decoder.Decode(cad)
-	if err != nil {
-		t.Errorf("TestUsageWithJSON: failed to parse json data into KAD file")
-		return
-	}
-
-	cad.Hash = "usage_with_json"
-	cad.FileStore = kad.STORE_LOCAL
-	cad.FileDirectory = "./output/"
-	cad.FileServePath = "/test/output/"
-
-	err = cad.Draw()
-	if err != nil {
-		t.Errorf("TestUsageWithJSON: failed to Draw the KAD file")
-		return
-	}
-}
-
-func TestUsageWithGo(t *testing.T) {
-	json_str := `{
-		"layout":[
-			["Num Lock","/","*","-"],
-			[{"f":3},"7\nHome","8\n↑","9\nPgUp",{"h":2}," "],
-			["4\n←","5","6\n→"],["1\nEnd","2\n↓","3\nPgDn",{"h":2},"Enter"],
-			[{"w":2},"0\nIns",".\nDel"]
-		]}`
-
-	cad := kad.New()
-
-	// force only SVG output
-	cad.Result.Formats = []string{"svg"}
-
-	// populate the kad object with the request POST json, oh and get the hash...
-	decoder := json.NewDecoder(strings.NewReader(json_str))
-	err := decoder.Decode(cad)
-	if err != nil {
-		t.Errorf("TestUsageWithGo: failed to parse json data into KAD file")
-		return
-	}
-
-	cad.Hash = "usage_with_go"
-	cad.FileStore = kad.STORE_LOCAL
-	cad.FileDirectory = "./output/"
-	cad.FileServePath = "/test/output/"
-
-	cad.SwitchType = kad.SWITCHMXH
-	cad.StabType = kad.STABCHERRYCOSTAR
-	cad.Case.Type = "sandwich"
-	cad.Case.Holes = 4
-	cad.Case.HoleDiameter = 3
-	cad.Case.EdgeWidth = 6
-	cad.Case.UsbLocation = 100
-	cad.Case.UsbWidth = 12
-	cad.TopPad = 9
-	cad.LeftPad = 9
-	cad.RightPad = 9
-	cad.BottomPad = 9
-	cad.Fillet = 3
-
-	err = cad.Draw()
-	if err != nil {
-		t.Errorf("TestUsageWithGo: failed to Draw the KAD file")
-		return
-	}
-}
+// Rendering is covered by the golden-file tests in golden_test.go.
 
 func TestSurfaceArea(t *testing.T) {
 	cases := []struct {

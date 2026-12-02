@@ -1,0 +1,9 @@
+{
+  "description": "Rotated key clusters (r, rx, ry) with positive and negative angles; positive angles flip the stabilizers.",
+  "layout": [
+    ["", "", "", ""],
+    [{"r": 10, "rx": 0.5, "ry": 1.5}, "", {"w": 2}, ""],
+    [{"r": -10, "rx": 5, "ry": 3}, {"w": 2}, "", ""],
+    [{"w": 2.25}, "", ""]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "description": "README example: numpad, MX-H switches, cherry+costar stabs, sandwich case with 4 mount holes, USB cutout pushed right, 3 mm fillet. Formerly TestUsageWithJSON / TestUsageWithGo.",
+  "switch-type": 3,
+  "stab-type": 1,
+  "layout": [
+    ["Num Lock", "/", "*", "-"],
+    [{"f": 3}, "7\nHome", "8\n↑", "9\nPgUp", {"h": 2}, " "],
+    ["4\n←", "5", "6\n→"],
+    ["1\nEnd", "2\n↓", "3\nPgDn", {"h": 2}, "Enter"],
+    [{"w": 2}, "0\nIns", ".\nDel"]
+  ],
+  "case": {"case-type": "sandwich", "usb-location": 100, "usb-width": 12, "mount-holes-num": 4, "mount-holes-size": 3, "mount-holes-edge": 6},
+  "top-padding": 9,
+  "left-padding": 9,
+  "right-padding": 9,
+  "bottom-padding": 9,
+  "fillet": 3
+}

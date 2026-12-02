@@ -1,0 +1,39 @@
+{
+  "plates": [
+    {
+      "layer": "switch",
+      "name": "Switch Layer",
+      "width": 96.201,
+      "height": 63.151,
+      "area": 3565.822
+    },
+    {
+      "layer": "open",
+      "name": "Open Layer",
+      "width": 96.201,
+      "height": 63.151,
+      "area": 1167.473
+    },
+    {
+      "layer": "closed",
+      "name": "Closed Layer",
+      "width": 96.201,
+      "height": 63.151,
+      "area": 1207.473
+    },
+    {
+      "layer": "top",
+      "name": "Top Layer",
+      "width": 96.201,
+      "height": 63.151,
+      "area": 1664.406
+    },
+    {
+      "layer": "bottom",
+      "name": "Bottom Layer",
+      "width": 96.201,
+      "height": 63.151,
+      "area": 6019.56
+    }
+  ]
+}

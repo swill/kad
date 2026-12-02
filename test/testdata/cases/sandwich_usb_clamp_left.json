@@ -1,0 +1,15 @@
+{
+  "description": "USB cut-out placed far past the left edge, so it is clamped inside the edge.",
+  "layout": [
+    ["Num Lock", "/", "*", "-"],
+    ["7", "8", "9", {"h": 2}, "+"],
+    ["4", "5", "6"],
+    ["1", "2", "3", {"h": 2}, "Enter"],
+    [{"w": 2}, "0", "."]
+  ],
+  "case": {"case-type": "sandwich", "usb-location": -500, "usb-width": 12, "mount-holes-num": 4, "mount-holes-size": 3, "mount-holes-edge": 6},
+  "top-padding": 9,
+  "left-padding": 9,
+  "right-padding": 9,
+  "bottom-padding": 9
+}

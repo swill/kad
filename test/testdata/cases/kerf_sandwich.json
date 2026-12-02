@@ -1,0 +1,17 @@
+{
+  "description": "Kerf on every sandwich layer: 6 mount holes, USB cut-out, fillet.",
+  "kerf": 0.15,
+  "fillet": 3,
+  "layout": [
+    ["Num Lock", "/", "*", "-"],
+    ["7", "8", "9", {"h": 2}, "+"],
+    ["4", "5", "6"],
+    ["1", "2", "3", {"h": 2}, "Enter"],
+    [{"w": 2}, "0", "."]
+  ],
+  "case": {"case-type": "sandwich", "mount-holes-num": 6, "mount-holes-size": 3, "mount-holes-edge": 6, "usb-location": 0, "usb-width": 12},
+  "top-padding": 9,
+  "left-padding": 9,
+  "right-padding": 9,
+  "bottom-padding": 9
+}

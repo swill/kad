@@ -1,0 +1,16 @@
+{
+  "description": "Custom key unit (19 mm), line colour and line weight, with padding and fillet on a plain plate.",
+  "key-unit": 19,
+  "line-color": "red",
+  "line-weight": 0.1,
+  "fillet": 4,
+  "layout": [
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ],
+  "top-padding": 4,
+  "left-padding": 4,
+  "right-padding": 4,
+  "bottom-padding": 4
+}

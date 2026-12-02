@@ -1,0 +1,20 @@
+{
+  "description": "Every custom polygon type added to the plate, including tabs that extend the outline beyond the padding.",
+  "layout": [
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ],
+  "fillet": 1,
+  "top-padding": 4,
+  "left-padding": 4,
+  "right-padding": 4,
+  "bottom-padding": 4,
+  "custom": [
+    {"layers": ["switch"], "op": "add", "polygon": "custom-rectangle", "width": 20, "height": 12, "rel_to": "[0,0]", "points": "[0,-y]"},
+    {"layers": ["switch"], "op": "add", "polygon": "custom-rounded-rectangle", "width": 12, "height": 20, "radius": 3, "rel_to": "[0,0]", "points": "[x,0]"},
+    {"layers": ["switch"], "op": "add", "polygon": "custom-circle", "diameter": 14, "rel_to": "[0,0]", "points": "[-x,0]"},
+    {"layers": ["switch"], "op": "add", "polygon": "custom-superellipse", "radius": 8, "rel_to": "[0,0]", "points": "[-x,y]"},
+    {"layers": ["switch"], "op": "add", "polygon": "custom-path", "rel_to": "[0,y]", "points": "[-15,0];[15,0];[0,12]"}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "description": "KLE raw data pasted as is: a metadata object first, and key properties the engine ignores (a, f, c, t, legends).",
+  "layout": [
+    {"name": "metadata test", "author": "kad", "backcolor": "#eeeeee", "switchMount": "cherry", "switchBrand": "cherry", "switchType": "MX1A-11Nx"},
+    [{"c": "#cccccc", "t": "#000000", "a": 7, "f": 3}, "Esc", "1", "2", {"c": "#aaaaaa", "w": 2}, "Bksp"],
+    [{"f": 5, "w": 1.5}, "Tab", "Q", {"w": 1.5}, "W"]
+  ]
+}

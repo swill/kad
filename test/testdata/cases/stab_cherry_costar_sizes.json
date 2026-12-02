@@ -1,0 +1,12 @@
+{
+  "description": "Cherry+Costar stabilizers (the default) at every key width with a defined offset; 6u uses the off-centre stem. Formerly TestStabCherrySize.",
+  "layout": [
+    [{"w": 2}, "", {"w": 10}, ""],
+    [{"w": 3}, "", {"w": 9}, ""],
+    [{"w": 4}, "", {"w": 8}, ""],
+    [{"w": 2.25}, "", {"w": 2.75}, "", {"w": 7}, ""],
+    [{"w": 5.5}, "", {"w": 6.5}, ""],
+    [{"w": 1.25}, "", {"w": 4.5}, "", {"w": 6.25}, ""],
+    [{"w": 6}, "", {"w": 6}, ""]
+  ]
+}
