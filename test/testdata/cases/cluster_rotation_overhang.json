@@ -1,0 +1,17 @@
+{
+  "description": "Rotated clusters that reach above and left of the origin (a splayed pinky column and a thumb cluster, as in split layouts) are moved onto the plate instead of being cut off by its edge: every keycap keeps the padding, and the mount holes and USB cut-out follow the moved layout.",
+  "layout": [
+    [{"r": -10, "rx": 0, "ry": 0}, ""],
+    [""],
+    [""],
+    [{"r": 0, "rx": 1.5, "ry": 0}, "", ""],
+    ["", ""],
+    ["", ""],
+    [{"r": 25, "rx": 0, "ry": 3}, "", {"h": 2}, ""]
+  ],
+  "case": {"case-type": "sandwich", "mount-holes-num": 4, "mount-holes-size": 3, "mount-holes-edge": 5},
+  "top-padding": 5,
+  "bottom-padding": 5,
+  "left-padding": 5,
+  "right-padding": 5
+}

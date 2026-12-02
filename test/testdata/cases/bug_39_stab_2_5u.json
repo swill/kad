@@ -1,5 +1,5 @@
 {
-  "description": "GitHub #39: a 2.5u key gets no stabilizer, because no Cherry offset is defined for 2.5u.",
+  "description": "GitHub #39 (fixed): a 2.5u key gets the same stabilizer as 2u to 2.75u keys.",
   "layout": [
     [{"a": 7, "w": 2}, "", {"w": 2.25}, "", {"w": 2.5}, "", {"w": 2.75}, ""]
   ]

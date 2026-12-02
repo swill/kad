@@ -1,5 +1,5 @@
 {
-  "description": "GitHub #24: a key raised 1/4u above the first row (y:0.25 then y:-0.75) is dropped from the plate.",
+  "description": "GitHub #24 (fixed): a key raised above the first row (y:0.25 then y:-0.75) used to be dropped, because the bounds kept only the first key's top-left corner.",
   "layout": [
     [{"y": 0.25, "x": 4, "a": 7}, ""],
     [{"y": -0.75, "a": 4}, "Num Lock", "/", "*", "-"],

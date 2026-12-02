@@ -1,0 +1,13 @@
+{
+  "description": "The same switches, grow and padding as grow_settings_map, sent as top-level fields: both must give the same plate.",
+  "switch-type": 1,
+  "grow_x": 0.4,
+  "grow_y": 0.2,
+  "top-padding": 3,
+  "bottom-padding": 3,
+  "layout": [
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ]
+}

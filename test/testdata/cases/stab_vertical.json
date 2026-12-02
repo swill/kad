@@ -1,5 +1,5 @@
 {
-  "description": "Vertical keys (h > w) with every stabilizer type, and a 6u vertical key with the off-centre stem.",
+  "description": "Vertical keys (h > w) with every stabilizer type, and vertical 6u keys whose off-centre stem shifts along the key.",
   "layout": [
     [{"h": 2, "_s": 0}, "", {"h": 2, "_s": 1}, "", {"h": 2, "_s": 2}, "", {"h": 2, "_s": 3}, "", {"h": 2, "_s": 4}, "", {"h": 2.25, "_s": 4}, "", {"h": 6}, "", {"h": 6.25}, ""]
   ]

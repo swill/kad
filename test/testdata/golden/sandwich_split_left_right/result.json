@@ -12,21 +12,21 @@
       "name": "Open Layer",
       "width": 76.202,
       "height": 22,
-      "area": 654.301
+      "area": 802.603
     },
     {
       "layer": "closed",
       "name": "Closed Layer",
       "width": 76.202,
       "height": 22,
-      "area": 724.301
+      "area": 862.603
     },
     {
       "layer": "top",
       "name": "Top Layer",
       "width": 76.202,
       "height": 81.151,
-      "area": 1638.56
+      "area": 1752.941
     },
     {
       "layer": "bottom",

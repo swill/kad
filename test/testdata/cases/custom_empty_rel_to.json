@@ -1,5 +1,5 @@
 {
-  "description": "A custom circle with centres but an empty rel_to and no key referencing it: the engine currently draws nothing for it.",
+  "description": "A custom circle with centres but an empty rel_to and no key referencing it: its points are taken relative to the plate centre.",
   "layout": [
     ["", "", "", ""],
     [{"w": 2}, "", "", ""],

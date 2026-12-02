@@ -14,7 +14,38 @@ KAD is a Golang library to aid in the design of mechanical keyboard plates and c
 $ go get github.com/swill/kad
 ```
 
-KAD is pure Go: SVG, DXF and EPS files are all generated in memory, with no external tools.
+KAD is pure Go and needs Go 1.25 or later: SVG, DXF and EPS files are all generated in memory, with no external tools. Polygon clipping uses [go-clipper2](https://github.com/bolom009/go-clipper2).
+
+
+## Command Line
+
+The `kad` command draws plates from the same JSON settings that [builder.swillkb.com](http://builder.swillkb.com/) uses, and writes every plate in every format:
+
+```
+$ go install github.com/swill/kad/cmd/kad@latest
+$ kad -out plates settings.json      # the JSON from the Usage example below
+Switch Layer: 94.201 x 113.251 mm, 6548.2 mm²
+  plates/settings_switch.svg
+  plates/settings_switch.dxf
+  plates/settings_switch.eps
+  ...
+```
+
+A layout can be read from its own file with `-layout`, either the JSON that [keyboard-layout-editor.com](http://www.keyboard-layout-editor.com/) downloads or the text of its *Raw data* tab pasted as is, so a settings file is optional:
+
+```
+$ kad -layout my-split.txt -formats svg,dxf -name split
+$ kad -layout my-split.txt settings.json   # the settings, with this layout
+$ cat settings.json | kad -                # settings from stdin
+```
+
+Files are named `<name>_<plate>.<format>`. Run `kad -h` for every flag.
+
+
+## Settings Added to the Builder's
+
+- `"connected-stabs": false` cuts each Cherry (`stab-type` 1 or 2) stabilizer housing on its own, leaving plate between it and the switch opening, instead of joining both housings through the switch opening (the default). Costar and Alps stabilizers are always separate.
+- `"sides": n` on a `custom-circle` (3 or more) draws a regular polygon with its corners on the circle, so `diameter` is its width across the corners (across the flats it is `diameter × cos(180° / n)`). One side is flat at the bottom; `"angle"` turns it clockwise, in degrees.
 
 
 ## Example

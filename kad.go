@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
 	"reflect"
 )
 
@@ -41,6 +42,7 @@ type KAD struct {
 	Ygrow          float64         `json:"grow_y"`
 	SwitchType     int             `json:"switch-type"`
 	StabType       int             `json:"stab-type"`
+	ConnectedStabs bool            `json:"connected-stabs"` // join Cherry stabilizer housings through the switch opening (the default); false cuts each housing on its own
 	Case           Case            `json:"case"`
 	CustomPolygons []CustomPolygon `json:"custom"`
 	RawLayout      []interface{}   `json:"layout"`
@@ -51,6 +53,7 @@ type KAD struct {
 	LineWeight     float64 `json:"line-weight"`
 	Result         Result
 	Bounds         Bounds
+	shift          Point // moves the layout so keys turned above or left of the origin stay on the plate
 }
 
 type Result struct {
@@ -92,25 +95,26 @@ type Bounds struct {
 
 func New() *KAD {
 	return &KAD{
-		Hash:         "",
-		UOM:          "mm",
-		U1:           19.05,
-		DMZ:          5,
-		Width:        0,
-		Height:       0,
-		LayoutCenter: Point{},
-		CaseCenter:   Point{},
-		Fillet:       0,
-		Kerf:         0,
-		Xoff:         0,
-		TopPad:       0,
-		LeftPad:      0,
-		RightPad:     0,
-		BottomPad:    0,
-		Xgrow:        0,
-		Ygrow:        0,
-		SwitchType:   SWITCHMXH,
-		StabType:     STABCHERRYCOSTAR,
+		Hash:           "",
+		UOM:            "mm",
+		U1:             19.05,
+		DMZ:            5,
+		Width:          0,
+		Height:         0,
+		LayoutCenter:   Point{},
+		CaseCenter:     Point{},
+		Fillet:         0,
+		Kerf:           0,
+		Xoff:           0,
+		TopPad:         0,
+		LeftPad:        0,
+		RightPad:       0,
+		BottomPad:      0,
+		Xgrow:          0,
+		Ygrow:          0,
+		SwitchType:     SWITCHMXH,
+		StabType:       STABCHERRYCOSTAR,
+		ConnectedStabs: true,
 		Case: Case{
 			EdgeWidth:   0,
 			LeftWidth:   0,
@@ -145,20 +149,22 @@ func (k *KAD) Draw() error {
 		}
 	}
 
-	d := k.workingCopy()
-	d.Kerf = d.Kerf / 2 // set kerf to be half of the real kerf as we are working from the center of the kerf
-
-	d.InitCaseLayers()
-	d.InitCaseEdges()
-
-	if err := d.ParseLayout(); err != nil { // populates d.Layout with Keys
-		log.Printf("ERROR in ParseLayout, exiting early...")
+	d, err := k.drawKeys(Point{})
+	if err != nil {
 		return err
 	}
-	d.DrawLayout()
+	// the plate starts at the origin, so keys of a rotated cluster that turn above or left
+	// of it would be cut off: draw them again, moved down and right by as much as they stick out
+	if shift := d.overhang(); shift.X > 0 || shift.Y > 0 {
+		if d, err = k.drawKeys(shift); err != nil {
+			return err
+		}
+	}
 	d.UpdateLayerDimensions()
 	d.DrawHoles()
-	d.FinalizePolygons()
+	if err := d.FinalizePolygons(); err != nil {
+		return err
+	}
 	d.FinalizeLayerDimensions()
 	if err := d.export(); err != nil {
 		log.Printf("ERROR exporting %s: %s", d.Hash, err.Error())
@@ -171,6 +177,54 @@ func (k *KAD) Draw() error {
 	k.Width, k.Height = d.Width, d.Height
 	k.CaseCenter, k.LayoutCenter = d.CaseCenter, d.LayoutCenter
 	return nil
+}
+
+// drawKeys draws the switch and stabilizer openings on a working copy of the settings,
+// with the layout moved by shift.
+func (k *KAD) drawKeys(shift Point) (*KAD, error) {
+	d := k.workingCopy()
+	d.shift = shift
+	d.Kerf = d.Kerf / 2 // set kerf to be half of the real kerf as we are working from the center of the kerf
+
+	d.InitCaseLayers()
+	d.InitCaseEdges()
+
+	if err := d.ParseLayout(); err != nil { // populates d.Layout with Keys
+		log.Printf("ERROR in ParseLayout, exiting early...")
+		return nil, err
+	}
+	// grow_x and grow_y are the total growth of a cut-out, so each side grows by half,
+	// whether they were set at the top level or in the layout's settings
+	d.Xgrow, d.Ygrow = d.Xgrow/2, d.Ygrow/2
+	d.DrawLayout()
+	return d, nil
+}
+
+// overhang is how far the drawn keycaps reach above and left of where an unrotated key
+// at the origin would sit, which is where the padding starts. It is 0 when they don't.
+func (k *KAD) overhang() Point {
+	o := k.origin()
+	edge := Point{o.X + k.Kerf - OVERLAP, o.Y + k.Kerf - OVERLAP} // top-left of a key at the origin
+	const tolerance = 1e-6                                        // mm; rounding is not an overhang
+	var shift Point
+	if d := edge.X - k.Bounds.Xmin; d > tolerance {
+		shift.X = d
+	}
+	if d := edge.Y - k.Bounds.Ymin; d > tolerance {
+		shift.Y = d
+	}
+	return shift
+}
+
+// origin is where the layout's 0,0 sits on the plate.
+func (k *KAD) origin() Point {
+	return Point{k.DMZ + k.LeftPad + k.shift.X, k.DMZ + k.TopPad + k.shift.Y}
+}
+
+// clusterOrigin is the point a rotated cluster turns about: its rx, ry.
+func (k *KAD) clusterOrigin(ctx Key) Point {
+	o := k.origin()
+	return Point{o.X + ctx.Xabs*k.U1, o.Y + ctx.Yabs*k.U1}
 }
 
 // workingCopy returns a copy of the settings with fresh drawing state, which Draw
@@ -224,9 +278,6 @@ func (k *KAD) ParseLayout() error {
 			log.Printf("ERROR Unmarshaling user settings\nRawLayout[0]: %s\n%s", json_str(k.RawLayout[0]), err.Error())
 			return err
 		}
-		// to simplify things later, we will divide the grow values by two if they are not zero
-		k.Xgrow = k.Xgrow / 2
-		k.Ygrow = k.Ygrow / 2
 		kad_map = true
 	}
 	// parse the keyboard layout from the slice of slices
@@ -269,6 +320,10 @@ func (k *KAD) ParseLayout() error {
 					log.Printf("ERROR Unmarshaling key details\nraw_layout[row][k]: %s\n%s", json_str(raw_layout[row][k]), err.Error())
 					return err
 				}
+				m := raw_layout[row][k].(map[string]interface{})
+				_, key.HasRotateCluster = m["r"]
+				_, key.HasXabs = m["rx"]
+				_, key.HasYabs = m["ry"]
 				if key.Width < 1 {
 					key.Width = 1
 				}
@@ -302,20 +357,21 @@ func (k *KAD) DrawLayout() {
 	prev_width := 0.0
 	prev_y_off := 0.0
 	c := &Key{}
-	p := &Point{k.DMZ + k.Kerf + k.LeftPad, k.DMZ + k.Kerf + k.TopPad}
+	o := k.origin()
+	p := &Point{o.X + k.Kerf, o.Y + k.Kerf}
+	drawn := false
 	for ri, row := range k.Layout {
 		for ki, key := range row {
 			// handle absolute positioned keys and rotated clusters
-			if key.RotateCluster != 0 || key.Xabs != 0 || key.Yabs != 0 {
-				if key.RotateCluster != 0 {
-					c.RotateCluster = key.RotateCluster
-				}
-				if key.Xabs != 0 {
-					c.Xabs = key.Xabs
-				}
-				if key.Yabs != 0 {
-					c.Yabs = key.Yabs
-				}
+			// a value of 0 is applied too: r:0 ends a rotated cluster and rx:0 or ry:0 moves its origin
+			if key.HasRotateCluster {
+				c.RotateCluster = key.RotateCluster
+			}
+			if key.HasXabs {
+				c.Xabs = key.Xabs
+			}
+			if key.HasYabs {
+				c.Yabs = key.Yabs
 			}
 			switch {
 			case ri == 0 && ki == 0: // first key
@@ -326,11 +382,11 @@ func (k *KAD) DrawLayout() {
 					p.Y += c.Yabs * k.U1
 				}
 			case ki == 0: // change rows
-				p.X = k.DMZ + k.LeftPad + k.Kerf + key.Xrel*k.U1 + key.Width*k.U1/2
+				p.X = o.X + k.Kerf + key.Xrel*k.U1 + key.Width*k.U1/2
 				switch {
-				case key.Xabs != 0 || key.Yabs != 0: // the first row in a cluster
+				case key.HasXabs || key.HasYabs: // the first row in a cluster
 					p.X += c.Xabs * k.U1
-					p.Y = k.DMZ + k.TopPad + k.Kerf + c.Yabs*k.U1 + key.Yrel*k.U1 + k.U1/2
+					p.Y = o.Y + k.Kerf + c.Yabs*k.U1 + key.Yrel*k.U1 + k.U1/2
 				case c.Xabs != 0 || c.Yabs != 0: // a cluster row, but not the first cluster row
 					p.X += c.Xabs * k.U1
 					p.Y += key.Yrel*k.U1 + k.U1
@@ -348,15 +404,12 @@ func (k *KAD) DrawLayout() {
 				prev_y_off = key.Height*k.U1/2 - k.U1/2
 				p.Y += prev_y_off
 			}
-			var init bool
-			if ri == 0 && ki == 0 {
-				init = true
-			} else {
-				init = false
-			}
-			key.Draw(k, *p, *c, init)
-			//k.draw_switch(*p, key, *c, init)
 			prev_width = key.Width
+			if key.Decal { // decals are labels: they move the layout along but are not cut
+				continue
+			}
+			key.Draw(k, *p, *c, !drawn) // the first key drawn starts the bounds
+			drawn = true
 		}
 	}
 }
@@ -441,19 +494,15 @@ func (k *KAD) FinalizeLayerDimensions() {
 
 // determine the size of the canvas by checking the bounds of the keys.
 func (k *KAD) UpdateBounds(path Path, init bool) {
-	for _, point := range path {
-		if point.X < k.Bounds.Xmin || init {
-			k.Bounds.Xmin = point.X
+	for i, point := range path {
+		if init && i == 0 { // start the bounds from the first point, then grow them
+			k.Bounds = Bounds{Xmin: point.X, Xmax: point.X, Ymin: point.Y, Ymax: point.Y}
+			continue
 		}
-		if point.X > k.Bounds.Xmax || init {
-			k.Bounds.Xmax = point.X
-		}
-		if point.Y < k.Bounds.Ymin || init {
-			k.Bounds.Ymin = point.Y
-		}
-		if point.Y > k.Bounds.Ymax || init {
-			k.Bounds.Ymax = point.Y
-		}
+		k.Bounds.Xmin = math.Min(k.Bounds.Xmin, point.X)
+		k.Bounds.Xmax = math.Max(k.Bounds.Xmax, point.X)
+		k.Bounds.Ymin = math.Min(k.Bounds.Ymin, point.Y)
+		k.Bounds.Ymax = math.Max(k.Bounds.Ymax, point.Y)
 	}
 }
 

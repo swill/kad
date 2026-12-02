@@ -1,0 +1,11 @@
+{
+  "description": "connected-stabs false: Cherry stabilizers (stab-type 2) cut as two housings, each on its own, leaving plate between them and the switch opening, including vertical keys, 4u and 6.25u keys and a rotated cluster (which flips them).",
+  "connected-stabs": false,
+  "stab-type": 2,
+  "layout": [
+    [{"w": 2}, "", {"w": 2.75}, "", {"h": 2}, ""],
+    [{"w": 4}, ""],
+    [{"w": 6.25}, ""],
+    [{"r": 10, "rx": 0, "ry": 4, "w": 2}, "", "", {"w": 3}, ""]
+  ]
+}

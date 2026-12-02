@@ -1,5 +1,5 @@
 {
-  "description": "GitHub #24 (second example): a key on its own row above a column, offset by x:3.5, is only half included in the plate.",
+  "description": "GitHub #24, second example (fixed): a key on its own row above a column, offset by x:3.5, used to be cut off at the plate edge.",
   "layout": [
     [{"x": 3.5, "a": 7}, ""],
     [{"a": 4}, "Num Lock", "/", "*", "-"],

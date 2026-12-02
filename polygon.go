@@ -1,16 +1,12 @@
 package kad
 
 import (
+	"fmt"
 	"log"
 	"math"
 	"strings"
 
 	"github.com/Knetic/govaluate"
-	clipper "github.com/swill/go.clipper"
-)
-
-const (
-	CLIP_DIST = 0.7 // In order to just clean duplicate points: .7*.7 = 0.49 < 0.5
 )
 
 type Point struct { // point, saving space as it is used a LOT
@@ -20,6 +16,7 @@ type Point struct { // point, saving space as it is used a LOT
 type Path []Point
 
 type CustomPolygon struct {
+	Angle    float64  `json:"angle"` // custom-circle with sides: degrees to turn the polygon clockwise
 	Diameter float64  `json:"diameter"`
 	Height   float64  `json:"height"`
 	Layers   []string `json:"layers"`
@@ -29,6 +26,7 @@ type CustomPolygon struct {
 	Radius   float64  `json:"radius"`
 	RelTo    string   `json:"rel_to"`
 	RelAbs   string   `json:"-"`
+	Sides    int      `json:"sides"` // custom-circle: 3 or more draws a regular polygon with its corners on the circle
 	Width    float64  `json:"width"`
 }
 
@@ -70,29 +68,8 @@ func (ps Path) SplitOnAxis() ([]float64, []float64) {
 	return xs, ys
 }
 
-func (ps Path) ToClipperPath() clipper.Path {
-	p := make(clipper.Path, 0)
-	for i := range ps {
-		p = append(p, &clipper.IntPoint{clipper.CInt(ps[i].X * PRECISION), clipper.CInt(ps[i].Y * PRECISION)})
-	}
-	c := clipper.NewClipper(clipper.IoNone)
-	p = c.CleanPolygon(p, CLIP_DIST) // clean duplicates
-	return p
-}
-
-func FromClipperPath(cp clipper.Path) Path {
-	c := clipper.NewClipper(clipper.IoNone)
-	cp = c.CleanPolygon(cp, CLIP_DIST) // clean duplicates
-	p := make(Path, 0)
-	for i := range cp {
-		p = append(p, Point{float64(cp[i].X) / PRECISION, float64(cp[i].Y) / PRECISION})
-	}
-	return p
-}
-
 // Finalize the polygons before they go for file processing
-func (k *KAD) FinalizePolygons() {
-	has_err := false
+func (k *KAD) FinalizePolygons() error {
 	corner_segments := 20
 	if k.Fillet == 0 {
 		corner_segments = 0 // square corner
@@ -149,7 +126,11 @@ func (k *KAD) FinalizePolygons() {
 		// handle custom polygons added to this drawing
 		for _, cp := range k.CustomPolygons {
 			if in_strings(layer, cp.Layers) { // apply this custom polygon to this layer
-				paths := k.ParsePoints(cp.Points, cp.RelTo, true)
+				rel_to := cp.RelTo
+				if strings.TrimSpace(rel_to) == "" && strings.TrimSpace(cp.RelAbs) == "" {
+					rel_to = "[0,0]" // nothing to be relative to: use the centre of the plate
+				}
+				paths := k.ParsePoints(cp.Points, rel_to, true)
 				paths = append(paths, k.ParsePoints(cp.Points, cp.RelAbs, false)...)
 				polygons := make([]Path, 0)
 				if len(paths) > 0 && len(paths[0]) > 0 {
@@ -157,7 +138,11 @@ func (k *KAD) FinalizePolygons() {
 					case "custom-circle":
 						for _, path := range paths {
 							for _, pt := range path {
-								polygons = append(polygons, CirclePolygon(pt.X, pt.Y, cp.Diameter/2, 20))
+								if cp.Sides >= 3 {
+									polygons = append(polygons, RegularPolygon(pt.X, pt.Y, cp.Diameter/2, cp.Sides, cp.Angle))
+								} else {
+									polygons = append(polygons, CirclePolygon(pt.X, pt.Y, cp.Diameter/2, 20))
+								}
 							}
 						}
 						break
@@ -206,80 +191,37 @@ func (k *KAD) FinalizePolygons() {
 		}
 
 		// union all of the cut polygons to make sure we don't have any crossing cut paths
-		if len(k.Layers[layer].CutPolys) > 0 { // union all inside
-			c := clipper.NewClipper(clipper.IoNone)
-			c.AddPath(Path{}.ToClipperPath(), clipper.PtSubject, true)
-			for _, poly := range k.Layers[layer].CutPolys {
-				c.AddPath(poly.ToClipperPath(), clipper.PtClip, true)
-			}
-			solution, ok := c.Execute1(clipper.CtUnion, clipper.PftNonZero, clipper.PftNonZero)
-			if !ok {
-				log.Printf("ERROR drawing layout: %s, %s", k.Hash, layer)
-				log.Printf("ERROR drawing inner union...\nCutPolys: %#v", k.Layers[layer].CutPolys)
-				has_err = true
-			} else {
-				cut_union := make([]Path, 0)
-				for _, cpath := range solution {
-					cut_union = append(cut_union, FromClipperPath(cpath))
-				}
-				k.Layers[layer].CutPolys = cut_union
+		var err error
+		if len(k.Layers[layer].CutPolys) > 0 {
+			if k.Layers[layer].CutPolys, err = unionPolygons(k.Layers[layer].CutPolys); err != nil {
+				return k.clipError(layer, "union of the cut-outs", err)
 			}
 		}
 
 		// union all of the keep polygons to make sure we don't have any crossing keep paths
-		if len(k.Layers[layer].KeepPolys) > 0 { // union all inside
-			c := clipper.NewClipper(clipper.IoNone)
-			c.AddPath(Path{}.ToClipperPath(), clipper.PtSubject, true)
-			for _, poly := range k.Layers[layer].KeepPolys {
-				c.AddPath(poly.ToClipperPath(), clipper.PtClip, true)
-			}
-			solution, ok := c.Execute1(clipper.CtUnion, clipper.PftNonZero, clipper.PftNonZero)
-			if !ok {
-				log.Printf("ERROR drawing layout: %s, %s", k.Hash, layer)
-				log.Printf("ERROR drawing inner union...\nKeepPolys: %#v", k.Layers[layer].KeepPolys)
-				has_err = true
-			} else {
-				keep_union := make([]Path, 0)
-				for _, cpath := range solution {
-					keep_union = append(keep_union, FromClipperPath(cpath))
-				}
-				k.Layers[layer].KeepPolys = keep_union
+		if len(k.Layers[layer].KeepPolys) > 0 {
+			if k.Layers[layer].KeepPolys, err = unionPolygons(k.Layers[layer].KeepPolys); err != nil {
+				return k.clipError(layer, "union of the outline", err)
 			}
 		}
-
-		// at this point we have everything we need to evaluate if any cut polygons cross the exterior keep boundary
-
-		// get the surface areas before we 'cut' from the 'keep' paths
-		k.Result.Details[layer].Area = SurfaceArea(k.Layers[layer].KeepPolys) - SurfaceArea(k.Layers[layer].CutPolys)
 
 		// get the difference when we do the cut from keep
-		if len(k.Layers[layer].CutPolys) > 0 { // difference with cuts
-			c := clipper.NewClipper(clipper.IoNone)
-			for _, poly := range k.Layers[layer].KeepPolys {
-				c.AddPath(poly.ToClipperPath(), clipper.PtSubject, true)
-			}
-			for _, poly := range k.Layers[layer].CutPolys {
-				c.AddPath(poly.ToClipperPath(), clipper.PtClip, true)
-			}
-			solution, ok := c.Execute1(clipper.CtDifference, clipper.PftNonZero, clipper.PftNonZero)
-			if !ok {
-				log.Printf("ERROR drawing layout: %s, %s", k.Hash, layer)
-				log.Printf("ERROR drawing outer / inner difference...\nKeepPolys: %#v\nCutPolys: %#v",
-					k.Layers[layer].KeepPolys, k.Layers[layer].CutPolys)
-				has_err = true
-			} else {
-				keep_polys := make([]Path, 0)
-				for _, cpath := range solution {
-					keep_polys = append(keep_polys, FromClipperPath(cpath))
-				}
-				k.Layers[layer].KeepPolys = keep_polys
+		if len(k.Layers[layer].CutPolys) > 0 {
+			if k.Layers[layer].KeepPolys, err = differencePolygons(k.Layers[layer].KeepPolys, k.Layers[layer].CutPolys); err != nil {
+				return k.clipError(layer, "cutting the cut-outs from the outline", err)
 			}
 		}
-	}
 
-	if has_err {
-		log.Printf("ERROR Context (raw layout):\n%#v", k.RawLayout)
+		// the area of material left: outlines minus holes, so cut-outs that reach past the
+		// edge of the plate only count where they remove material
+		k.Result.Details[layer].Area = MaterialArea(k.Layers[layer].KeepPolys)
 	}
+	return nil
+}
+
+func (k *KAD) clipError(layer, step string, err error) error {
+	log.Printf("ERROR drawing %s, %s layer, %s: %s\nContext (raw layout):\n%#v", k.Hash, layer, step, err.Error(), k.RawLayout)
+	return fmt.Errorf("%s layer, %s: %w", layer, step, err)
 }
 
 // Parse the points passed in for custom polygons
@@ -397,6 +339,20 @@ func CirclePolygon(cx, cy, r float64, s int) Path {
 	return pts
 }
 
+// RegularPolygon is a polygon of 'sides' equal sides with its corners on a circle of
+// radius 'r', so 2r is its width across the corners (across the flats it is
+// 2r × cos(180°/sides)). One side is flat at the bottom, so a square is upright and a
+// hexagon is flat at the top and bottom; 'angle' turns it clockwise, in degrees.
+func RegularPolygon(cx, cy, r float64, sides int, angle float64) Path {
+	pts := make(Path, 0, sides)
+	n := float64(sides)
+	for i := 0.0; i < n; i++ {
+		a := radians(90 + 180/n + 360*i/n + angle) // y points down, so 90° is straight down
+		pts = append(pts, Point{cx + r*math.Cos(a), cy + r*math.Sin(a)})
+	}
+	return pts
+}
+
 // create a superellipse as a polygon with each quarter made up of 's' segments.
 func SuperellipsePolygon(cx, cy, r float64, s int) Path {
 	// make a concave quadrant
@@ -421,6 +377,23 @@ func SuperellipsePolygon(cx, cy, r float64, s int) Path {
 	return pts
 }
 
+// MaterialArea is the area enclosed by a set of non-overlapping outlines and holes, as
+// returned by polygon clipping, where holes wind the opposite way to outlines.
+func MaterialArea(paths []Path) float64 {
+	total := 0.0
+	for _, path := range paths {
+		area := 0.0
+		i := len(path) - 1
+		for j := 0; j < len(path); j++ {
+			area += (path[i].X + path[j].X) * (path[i].Y - path[j].Y)
+			i = j
+		}
+		total += area / 2
+	}
+	return math.Abs(total)
+}
+
+// SurfaceArea is the sum of the areas of the paths, whatever their direction.
 func SurfaceArea(paths []Path) float64 {
 	sa := 0.0
 	for _, path := range paths {

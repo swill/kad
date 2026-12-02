@@ -1,0 +1,7 @@
+{
+  "description": "connected-stabs can also be set in the layout's first object, like the other settings; Costar stabilizers (stab-type 3) are always separate, so the setting does not change them.",
+  "layout": [
+    {"connected-stabs": false},
+    [{"w": 2}, "", {"w": 2, "_s": 3}, ""]
+  ]
+}

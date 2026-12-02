@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -186,4 +187,59 @@ func parseEPS(data []byte, h float64) ([]poly, error) {
 		return nil, fmt.Errorf("unclosed path at the end")
 	}
 	return polys, nil
+}
+
+// The area reported for each plate must be the area of material in its SVG: outlines minus
+// the holes inside them.
+func TestReportedArea(t *testing.T) {
+	for _, c := range loadCases(t) {
+		r, err := render(c.Name, c.Input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range r.Result.Plates {
+			d, err := parseSVG(r.SVG[p.Layer])
+			if err != nil {
+				t.Fatal(err)
+			}
+			// the SVG rounds coordinates to 0.001 mm, which moves every edge a little
+			tol := 0.01
+			for _, q := range d.Polys {
+				tol += 0.001 * perimeter(q.Pts)
+			}
+			if want := evenOddArea(d.Polys); math.Abs(want-p.Area) > tol {
+				t.Errorf("%s %s: reported area %.3f mm², the SVG has %.3f mm²", c.Name, p.Layer, p.Area, want)
+			}
+		}
+	}
+}
+
+// evenOddArea adds the area of every polygon nested inside an even number of others and
+// subtracts the rest.
+func evenOddArea(polys []poly) float64 {
+	total := 0.0
+	for i, p := range polys {
+		depth := 0
+		for j, q := range polys {
+			if i != j && len(p.Pts) > 0 && insideRing(p.Pts[0], q.Pts) {
+				depth++
+			}
+		}
+		a := math.Abs(signedArea(p.Pts))
+		if depth%2 == 1 {
+			a = -a
+		}
+		total += a
+	}
+	return total
+}
+
+func insideRing(p pt, r []pt) bool {
+	in := false
+	for i, j := 0, len(r)-1; i < len(r); j, i = i, i+1 {
+		if (r[i].Y > p.Y) != (r[j].Y > p.Y) && p.X < (r[j].X-r[i].X)*(p.Y-r[i].Y)/(r[j].Y-r[i].Y)+r[i].X {
+			in = !in
+		}
+	}
+	return in
 }

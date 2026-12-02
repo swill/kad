@@ -1,5 +1,5 @@
 {
-  "description": "GitHub #26: with a large corner radius, mount holes placed at half the edge width are cut into by the rounded corners.",
+  "description": "GitHub #26 (fixed): with a large corner radius, corner mount holes are moved inward along the diagonal instead of being cut into by the rounded corners.",
   "fillet": 10,
   "layout": [
     ["", "", "", ""],

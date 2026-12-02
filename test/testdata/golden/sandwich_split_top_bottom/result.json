@@ -5,35 +5,35 @@
       "name": "Switch Layer",
       "width": 100.201,
       "height": 57.152,
-      "area": 3030.696
+      "area": 3044.6
     },
     {
       "layer": "open",
       "name": "Open Layer",
       "width": 22,
       "height": 57.152,
-      "area": 443.684
+      "area": 633.991
     },
     {
       "layer": "closed",
       "name": "Closed Layer",
       "width": 22,
       "height": 57.152,
-      "area": 443.684
+      "area": 633.991
     },
     {
       "layer": "top",
       "name": "Top Layer",
       "width": 100.201,
       "height": 57.152,
-      "area": 1129.332
+      "area": 1295.717
     },
     {
       "layer": "bottom",
       "name": "Bottom Layer",
       "width": 100.201,
       "height": 57.152,
-      "area": 5484.371
+      "area": 5498.276
     }
   ]
 }

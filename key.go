@@ -34,18 +34,28 @@ type Key struct {
 	Stab          int     `json:"_s"` // stab type as int
 	Kerf          float64 `json:"_k"` // kerf for this key
 	Custom        string  `json:"_c"` // center point as custom index
+	Decal         bool    `json:"d"`  // a KLE decal: a label, not a key, so nothing is cut
 	Stacked       bool
 	Bounds        Path
 	Rotate        float64 `json:"_r"`  // rotate switch opening in degrees
 	RotateStab    float64 `json:"_rs"` // rotate stabilizer opening in degrees
 	RotateCluster float64 `json:"r"`   // rotate the following cluster of keys (in degrees)
+	// set when r, rx or ry is written on the key, because 0 is a value KLE sets
+	// (r:0 ends a rotated cluster) and the float zero value cannot say so
+	HasRotateCluster bool `json:"-"`
+	HasXabs          bool `json:"-"`
+	HasYabs          bool `json:"-"`
 }
 
+// GetCherryStabOffset is the distance from the key centre to each stabilizer stem. From 3u up
+// the stems sit 1/2u in from each end of the key: (size - 1) × 19.05 / 2.
 func GetCherryStabOffset(size float64) (float64, error) {
 	switch size {
 	case 2: // 2u
 		return 11.9, nil
 	case 2.25: // 2.25u
+		return 11.9, nil
+	case 2.5: // 2.5u, same stabilizers as 2u to 2.75u
 		return 11.9, nil
 	case 2.75: // 2.75u
 		return 11.9, nil
@@ -54,15 +64,15 @@ func GetCherryStabOffset(size float64) (float64, error) {
 	case 4: // 4u
 		return 28.575, nil
 	case 4.5: // 4.5u
-		return 34.671, nil
+		return 33.3375, nil
 	case 5.5: // 5.5u
 		return 42.8625, nil
 	case 6: // 6u
-		return 47.5, nil
+		return 47.625, nil
 	case 6.25: // 6.25u
 		return 50, nil
 	case 6.5: // 6.5u
-		return 52.38, nil
+		return 52.3875, nil
 	case 7: // 7u
 		return 57.15, nil
 	case 8: // 8u
@@ -155,7 +165,7 @@ func (key *Key) Draw(k *KAD, c Point, ctx Key, init bool) {
 		bound_path.RotatePath(key.Rotate, b)
 	}
 	if ctx.RotateCluster != 0 {
-		bound_path.RotatePath(ctx.RotateCluster, Point{ctx.Xabs*k.U1 + k.DMZ + k.LeftPad, ctx.Yabs*k.U1 + k.DMZ + k.TopPad})
+		bound_path.RotatePath(ctx.RotateCluster, k.clusterOrigin(ctx))
 	}
 	k.UpdateBounds(bound_path, init)
 
@@ -193,6 +203,9 @@ func (key *Key) Draw(k *KAD, c Point, ctx Key, init bool) {
 		}
 	}
 
+	if key.Width == 6 || (vertical && key.Height == 6) { // off-centre stem: the switch sits 1/2u along the key
+		switch_path.Rel(Point{k.U1 / 2, 0}) // rotated with the key below, so vertical keys shift along their length
+	}
 	if vertical {
 		switch_path.RotatePath(90, Point{0, 0})
 	}
@@ -202,7 +215,7 @@ func (key *Key) Draw(k *KAD, c Point, ctx Key, init bool) {
 	switch_path.Rel(c) // make the path relative to center
 
 	if ctx.RotateCluster != 0 {
-		switch_path.RotatePath(ctx.RotateCluster, Point{ctx.Xabs*k.U1 + k.DMZ + k.LeftPad, ctx.Yabs*k.U1 + k.DMZ + k.TopPad})
+		switch_path.RotatePath(ctx.RotateCluster, k.clusterOrigin(ctx))
 	}
 
 	// check if the key needs stabilizer cutouts
@@ -222,27 +235,66 @@ func (key *Key) Draw(k *KAD, c Point, ctx Key, init bool) {
 		key.DrawAlpsStab(k, c, ctx, vertical, flip_stab)
 	}
 
-	if key.Width == 6 || (vertical && key.Height == 6) { // adjust for offcenter stem switch
-		switch_path.Rel(Point{k.U1 / 2, 0}) // off center is 1/2 a switch right
-	}
-
 	k.Layers[SWITCHLAYER].CutPolys = append(k.Layers[SWITCHLAYER].CutPolys, switch_path)
+}
+
+// stabSize is the length of the key along its stabilizer, in key units.
+func (key *Key) stabSize(vertical bool) float64 {
+	if vertical {
+		return key.Height
+	}
+	return key.Width
+}
+
+// placeStab turns the stabilizer openings, drawn around the key centre with the key
+// horizontal, into position and adds them to the switch plate.
+func (key *Key) placeStab(k *KAD, c Point, ctx Key, vertical, flip_stab bool, paths ...Path) {
+	for _, path := range paths {
+		if vertical {
+			path.RotatePath(90, Point{0, 0})
+		}
+		if flip_stab {
+			path.RotatePath(180, Point{0, 0})
+		}
+		if key.RotateStab != 0 {
+			path.RotatePath(key.RotateStab, Point{0, 0})
+		}
+		if key.Rotate != 0 { // the stabilizer turns with the switch
+			path.RotatePath(key.Rotate, Point{0, 0})
+		}
+		path.Rel(c)
+		if ctx.RotateCluster != 0 {
+			path.RotatePath(ctx.RotateCluster, k.clusterOrigin(ctx))
+		}
+		k.Layers[SWITCHLAYER].CutPolys = append(k.Layers[SWITCHLAYER].CutPolys, path)
+	}
+}
+
+// connectedStab returns a Cherry style stabilizer opening: both housings joined by the
+// channel through the switch opening, or, with connected-stabs off, the two housings on
+// their own, leaving the plate between them and the switch.
+//
+// The path is drawn as the right housing, from the top of the channel round to its
+// bottom, then the left housing the same way, so each half without its two channel
+// points is a housing.
+func connectedStab(k *KAD, path Path) []Path {
+	if k.ConnectedStabs {
+		return []Path{path}
+	}
+	half := len(path) / 2
+	right := append(Path{}, path[1:half-1]...)
+	left := append(Path{}, path[half+1:len(path)-1]...)
+	return []Path{right, left}
 }
 
 // path for cherry + costar stabilizer
 func (key *Key) DrawCherryCostarStab(k *KAD, c Point, ctx Key, vertical, flip_stab bool) {
-	var stab_path Path
-	size := key.Width
-	if vertical {
-		size = key.Height
-	}
-
-	s, err := GetCherryStabOffset(size)
+	s, err := GetCherryStabOffset(key.stabSize(vertical))
 	if err != nil {
 		return
 	}
 
-	stab_path = Path{
+	stab_path := Path{
 		{s - 3.375 + key.Kerf, -2.3 + key.Kerf}, {s - 3.375 + key.Kerf, -5.53 + key.Kerf}, {s - 1.65 + key.Kerf, -5.53 + key.Kerf},
 		{s - 1.65 + key.Kerf, -6.45 + key.Kerf}, {s + 1.65 - key.Kerf, -6.45 + key.Kerf}, {s + 1.65 - key.Kerf, -5.53 + key.Kerf},
 		{s + 3.375 - key.Kerf, -5.53 + key.Kerf}, {s + 3.375 - key.Kerf, -2.3 + key.Kerf}, {s + 4.2 - key.Kerf, -2.3 + key.Kerf},
@@ -256,37 +308,17 @@ func (key *Key) DrawCherryCostarStab(k *KAD, c Point, ctx Key, vertical, flip_st
 		{-s - 1.65 + key.Kerf, -5.53 + key.Kerf}, {-s - 1.65 + key.Kerf, -6.45 + key.Kerf}, {-s + 1.65 - key.Kerf, -6.45 + key.Kerf},
 		{-s + 1.65 - key.Kerf, -5.53 + key.Kerf}, {-s + 3.375 - key.Kerf, -5.53 + key.Kerf}, {-s + 3.375 - key.Kerf, -2.3 + key.Kerf},
 	}
-	if vertical {
-		stab_path.RotatePath(90, Point{0, 0})
-	}
-	if flip_stab {
-		stab_path.RotatePath(180, Point{0, 0})
-	}
-	if key.RotateStab != 0 {
-		stab_path.RotatePath(key.RotateStab, Point{0, 0})
-	}
-
-	stab_path.Rel(c)
-	if ctx.RotateCluster != 0 {
-		stab_path.RotatePath(ctx.RotateCluster, Point{ctx.Xabs*k.U1 + k.DMZ + k.LeftPad, ctx.Yabs*k.U1 + k.DMZ + k.TopPad})
-	}
-	k.Layers[SWITCHLAYER].CutPolys = append(k.Layers[SWITCHLAYER].CutPolys, stab_path)
+	key.placeStab(k, c, ctx, vertical, flip_stab, connectedStab(k, stab_path)...)
 }
 
 // path for cherry stabilizer
 func (key *Key) DrawCherryStab(k *KAD, c Point, ctx Key, vertical, flip_stab bool) {
-	var stab_path Path
-	size := key.Width
-	if vertical {
-		size = key.Height
-	}
-
-	s, err := GetCherryStabOffset(size)
+	s, err := GetCherryStabOffset(key.stabSize(vertical))
 	if err != nil {
 		return
 	}
 
-	stab_path = Path{
+	stab_path := Path{
 		{s - 3.375 + key.Kerf, -2.3 + key.Kerf}, {s - 3.375 + key.Kerf, -5.53 + key.Kerf}, {s + 3.375 - key.Kerf, -5.53 + key.Kerf},
 		{s + 3.375 - key.Kerf, -2.3 + key.Kerf}, {s + 4.2 - key.Kerf, -2.3 + key.Kerf}, {s + 4.2 - key.Kerf, 0.5 - key.Kerf},
 		{s + 3.375 - key.Kerf, 0.5 - key.Kerf}, {s + 3.375 - key.Kerf, 6.77 - key.Kerf}, {s + 1.65 - key.Kerf, 6.77 - key.Kerf},
@@ -298,111 +330,42 @@ func (key *Key) DrawCherryStab(k *KAD, c Point, ctx Key, vertical, flip_stab boo
 		{-s - 3.375 + key.Kerf, -2.3 + key.Kerf}, {-s - 3.375 + key.Kerf, -5.53 + key.Kerf}, {-s + 3.375 - key.Kerf, -5.53 + key.Kerf},
 		{-s + 3.375 - key.Kerf, -2.3 + key.Kerf},
 	}
-	if vertical {
-		stab_path.RotatePath(90, Point{0, 0})
-	}
-	if flip_stab {
-		stab_path.RotatePath(180, Point{0, 0})
-	}
-	if key.RotateStab != 0 {
-		stab_path.RotatePath(key.RotateStab, Point{0, 0})
-	}
-
-	stab_path.Rel(c)
-	if ctx.RotateCluster != 0 {
-		stab_path.RotatePath(ctx.RotateCluster, Point{ctx.Xabs*k.U1 + k.DMZ + k.LeftPad, ctx.Yabs*k.U1 + k.DMZ + k.TopPad})
-	}
-	k.Layers[SWITCHLAYER].CutPolys = append(k.Layers[SWITCHLAYER].CutPolys, stab_path)
+	key.placeStab(k, c, ctx, vertical, flip_stab, connectedStab(k, stab_path)...)
 }
 
-// draw the costar stabilizer
+// draw the costar stabilizer: two separate openings
 func (key *Key) DrawCostarStab(k *KAD, c Point, ctx Key, vertical, flip_stab bool) {
-	// special case where 'union' will never be applied, so 'stab_path' is not used
-	var stab_path_l Path
-	var stab_path_r Path
-	size := key.Width
-	if vertical {
-		size = key.Height
-	}
-
-	s, err := GetCherryStabOffset(size)
+	s, err := GetCherryStabOffset(key.stabSize(vertical))
 	if err != nil {
 		return
 	}
 
-	stab_path_l = Path{
+	stab_path_l := Path{
 		{-s + 1.65 - key.Kerf, -6.45 + key.Kerf}, {-s - 1.65 + key.Kerf, -6.45 + key.Kerf}, {-s - 1.65 + key.Kerf, 7.75 - key.Kerf},
 		{-s + 1.65 - key.Kerf, 7.75 - key.Kerf},
 	}
-	stab_path_r = Path{
+	stab_path_r := Path{
 		{s - 1.65 + key.Kerf, -6.45 + key.Kerf}, {s + 1.65 - key.Kerf, -6.45 + key.Kerf}, {s + 1.65 - key.Kerf, 7.75 - key.Kerf},
 		{s - 1.65 + key.Kerf, 7.75 - key.Kerf},
 	}
-	if vertical {
-		stab_path_l.RotatePath(90, Point{0, 0})
-		stab_path_r.RotatePath(90, Point{0, 0})
-	}
-	if flip_stab {
-		stab_path_l.RotatePath(180, Point{0, 0})
-		stab_path_r.RotatePath(180, Point{0, 0})
-	}
-	if key.RotateStab != 0 {
-		stab_path_l.RotatePath(key.RotateStab, Point{0, 0})
-		stab_path_r.RotatePath(key.RotateStab, Point{0, 0})
-	}
-	// draw this special case at this point
-	stab_path_l.Rel(c)
-	stab_path_r.Rel(c)
-	if ctx.RotateCluster != 0 {
-		stab_path_l.RotatePath(ctx.RotateCluster, Point{ctx.Xabs*k.U1 + k.DMZ + k.LeftPad, ctx.Yabs*k.U1 + k.DMZ + k.TopPad})
-		stab_path_r.RotatePath(ctx.RotateCluster, Point{ctx.Xabs*k.U1 + k.DMZ + k.LeftPad, ctx.Yabs*k.U1 + k.DMZ + k.TopPad})
-	}
-	k.Layers[SWITCHLAYER].CutPolys = append(k.Layers[SWITCHLAYER].CutPolys, stab_path_l)
-	k.Layers[SWITCHLAYER].CutPolys = append(k.Layers[SWITCHLAYER].CutPolys, stab_path_r)
+	key.placeStab(k, c, ctx, vertical, flip_stab, stab_path_l, stab_path_r)
 }
 
-// draw the alps stabilizer
+// draw the alps stabilizer: two separate openings
 func (key *Key) DrawAlpsStab(k *KAD, c Point, ctx Key, vertical, flip_stab bool) {
-	// special case where 'union' will never be applied, so 'stab_path' is not used
-	var stab_path_l Path
-	var stab_path_r Path
-	size := key.Width
-	if vertical {
-		size = key.Height
+	s, err := GetAlpsStabOffset(key.stabSize(vertical))
+	if err != nil { // not a known size, draw a costar instead...
+		key.DrawCostarStab(k, c, ctx, vertical, flip_stab)
+		return
 	}
 
-	s, err := GetAlpsStabOffset(size)
-	if err == nil {
-		stab_path_l = Path{
-			{-s - 1.333 + key.Kerf, 3.873 + key.Kerf}, {-s + 1.333 - key.Kerf, 3.873 + key.Kerf},
-			{-s + 1.333 - key.Kerf, 9.08 - key.Kerf}, {-s - 1.333 + key.Kerf, 9.08 - key.Kerf},
-		}
-		stab_path_r = Path{
-			{s - 1.333 + key.Kerf, 3.873 + key.Kerf}, {s + 1.333 - key.Kerf, 3.873 + key.Kerf},
-			{s + 1.333 - key.Kerf, 9.08 - key.Kerf}, {s - 1.333 + key.Kerf, 9.08 - key.Kerf},
-		}
-		if vertical {
-			stab_path_l.RotatePath(90, Point{0, 0})
-			stab_path_r.RotatePath(90, Point{0, 0})
-		}
-		if flip_stab {
-			stab_path_l.RotatePath(180, Point{0, 0})
-			stab_path_r.RotatePath(180, Point{0, 0})
-		}
-		if key.RotateStab != 0 {
-			stab_path_l.RotatePath(key.RotateStab, Point{0, 0})
-			stab_path_r.RotatePath(key.RotateStab, Point{0, 0})
-		}
-		// draw this special case at this point
-		stab_path_l.Rel(c)
-		stab_path_r.Rel(c)
-		if ctx.RotateCluster != 0 {
-			stab_path_l.RotatePath(ctx.RotateCluster, Point{ctx.Xabs*k.U1 + k.DMZ + k.LeftPad, ctx.Yabs*k.U1 + k.DMZ + k.TopPad})
-			stab_path_r.RotatePath(ctx.RotateCluster, Point{ctx.Xabs*k.U1 + k.DMZ + k.LeftPad, ctx.Yabs*k.U1 + k.DMZ + k.TopPad})
-		}
-		k.Layers[SWITCHLAYER].CutPolys = append(k.Layers[SWITCHLAYER].CutPolys, stab_path_l)
-		k.Layers[SWITCHLAYER].CutPolys = append(k.Layers[SWITCHLAYER].CutPolys, stab_path_r)
-	} else { // not a known size, draw a coster instead...
-		key.DrawCostarStab(k, c, ctx, vertical, flip_stab)
+	stab_path_l := Path{
+		{-s - 1.333 + key.Kerf, 3.873 + key.Kerf}, {-s + 1.333 - key.Kerf, 3.873 + key.Kerf},
+		{-s + 1.333 - key.Kerf, 9.08 - key.Kerf}, {-s - 1.333 + key.Kerf, 9.08 - key.Kerf},
 	}
+	stab_path_r := Path{
+		{s - 1.333 + key.Kerf, 3.873 + key.Kerf}, {s + 1.333 - key.Kerf, 3.873 + key.Kerf},
+		{s + 1.333 - key.Kerf, 9.08 - key.Kerf}, {s - 1.333 + key.Kerf, 9.08 - key.Kerf},
+	}
+	key.placeStab(k, c, ctx, vertical, flip_stab, stab_path_l, stab_path_r)
 }

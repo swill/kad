@@ -112,7 +112,7 @@ func (k *KAD) DrawHoles() {
 			}
 		}
 	case CASE_SANDWICH:
-		points := k.GetSandwichHoles()
+		points := k.clearFilletedCorners(k.GetSandwichHoles())
 		for _, layer := range k.Result.Plates {
 			for i := range points {
 				// create circle polygons with 5 segments per 1/4 turn
@@ -126,7 +126,7 @@ func (k *KAD) DrawHoles() {
 // Get the Path for a Poker case hole placement.
 func (k *KAD) GetPokerHoles() Path {
 	// the slots at {139, 9.2}, {-139, 9.2} are handled by the 'DrawHoles' function
-	points := Path{{-117.3, -19.4}, {-14.3, 0}, {48, 37.9}, {117.55, -19.4}} // relative to center
+	points := Path{{-117.3, -19.4}, {-14.3, -0.3}, {48, 37.9}, {117.55, -19.4}} // relative to center
 	points.Rel(k.CaseCenter)
 	return points
 }
@@ -218,6 +218,33 @@ func (k *KAD) GetSandwichHoles() Path {
 			for i := 0.0; i < y_num+2; i++ {
 				p.Y += y_gap
 				points = append(points, Point{p.X, p.Y})
+			}
+		}
+	}
+	return points
+}
+
+// clearFilletedCorners moves any mount hole that a rounded plate corner would cut into
+// inward along the corner's diagonal, to the middle of the material between the rounded
+// edge and the inner edge of the case wall. Holes that fit are left where they are.
+func (k *KAD) clearFilletedCorners(points Path) Path {
+	r := k.Fillet
+	if r <= 0 {
+		return points
+	}
+	holeR := k.Case.HoleDiameter/2 - k.Kerf
+	outline := r * (1 - 1/math.Sqrt2)                     // inset of the rounded edge on the diagonal
+	middle := (outline + 2*k.Kerf + k.Case.EdgeWidth) / 2 // midway to the inner edge of the wall
+	corners := []struct{ x, y, sx, sy float64 }{
+		{k.DMZ, k.DMZ, 1, 1}, {k.DMZ + k.Width, k.DMZ, -1, 1},
+		{k.DMZ, k.DMZ + k.Height, 1, -1}, {k.DMZ + k.Width, k.DMZ + k.Height, -1, -1},
+	}
+	for i, p := range points {
+		for _, c := range corners {
+			ax, ay := c.x+c.sx*r, c.y+c.sy*r // centre of the corner arc
+			inCorner := (p.X-ax)*c.sx < 0 && (p.Y-ay)*c.sy < 0
+			if inCorner && math.Hypot(p.X-ax, p.Y-ay)+holeR > r {
+				points[i] = Point{c.x + c.sx*middle, c.y + c.sy*middle}
 			}
 		}
 	}
