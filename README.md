@@ -14,14 +14,39 @@ KAD is a Golang library to aid in the design of mechanical keyboard plates and c
 $ go get github.com/swill/kad
 ```
 
-### Installing DXF dependencies on MacOS
+KAD is pure Go and needs Go 1.25 or later: SVG, DXF and EPS files are all generated in memory, with no external tools. Polygon clipping uses [go-clipper2](https://github.com/bolom009/go-clipper2).
 
-You need [Homebrew](https://brew.sh/) installed.
+
+## Command Line
+
+The `kad` command draws plates from the same JSON settings that [builder.swillkb.com](http://builder.swillkb.com/) uses, and writes every plate in every format:
 
 ```
-$ brew install pstoedit
-$ brew install caskformula/caskformula/inkscape --HEAD --branch-0.92
+$ go install github.com/swill/kad/cmd/kad@latest
+$ kad -out plates settings.json      # the JSON from the Usage example below
+Switch Layer: 94.201 x 113.251 mm, 6548.2 mm²
+  plates/settings_switch.svg
+  plates/settings_switch.dxf
+  plates/settings_switch.eps
+  ...
 ```
+
+A layout can be read from its own file with `-layout`, either the JSON that [keyboard-layout-editor.com](http://www.keyboard-layout-editor.com/) downloads or the text of its *Raw data* tab pasted as is, so a settings file is optional:
+
+```
+$ kad -layout my-split.txt -formats svg,dxf -name split
+$ kad -layout my-split.txt settings.json   # the settings, with this layout
+$ cat settings.json | kad -                # settings from stdin
+```
+
+Files are named `<name>_<plate>.<format>`. Run `kad -h` for every flag.
+
+
+## Settings Added to the Builder's
+
+- `"connected-stabs": false` cuts each Cherry (`stab-type` 1 or 2) stabilizer housing on its own, leaving plate between it and the switch opening, instead of joining both housings through the switch opening (the default). Costar and Alps stabilizers are always separate.
+- `"sides": n` on a `custom-circle` (3 or more) draws a regular polygon with its corners on the circle, so `diameter` is its width across the corners (across the flats it is `diameter × cos(180° / n)`). One side is flat at the bottom; `"angle"` turns it clockwise, in degrees.
+
 
 ## Example
 
@@ -32,7 +57,9 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
+	"os"
 
 	"github.com/swill/kad"
 )
@@ -70,23 +97,32 @@ func main() {
 	}
 
 	// and you can define settings via the KAD instance
-	cad.Hash = "usage_example"      // the name of the design
-	cad.FileStore = kad.STORE_LOCAL // store the files locally
-	cad.FileDirectory = "./"        // the path location where the files will be saved
-	cad.FileServePath = "/"         // the url path for the 'results' (don't worry about this)
-
-	// here are some more settings defined for this case
 	cad.Case.UsbWidth = 12 // all dimension are in 'mm'
 	cad.Fillet = 3         // 3mm radius on the rounded corners of the case
 
-	// lets draw the SVG files now
+	// choose the file formats (svg, dxf and eps are all produced by default)
+	cad.Result.Formats = []string{kad.FormatSVG, kad.FormatDXF}
+
+	// lets draw the plates now
 	err = cad.Draw()
 	if err != nil {
-		log.Fatal("Failed to Draw the KAD file\nError: %s", err.Error())
+		log.Fatalf("Failed to Draw the KAD file\nError: %s", err.Error())
+	}
+
+	// the files are returned in memory, one per plate and format
+	for _, plate := range cad.Result.Plates {
+		for _, file := range cad.Result.Details[plate].Exports {
+			name := fmt.Sprintf("usage_example_%s.%s", plate, file.Ext)
+			if err := os.WriteFile(name, file.Data, 0o644); err != nil {
+				log.Fatal(err)
+			}
+		}
 	}
 }
 ```
-*For more usage examples, check the `./test/` folder.*
+`Draw` leaves the `Url` of each export empty: set it to wherever you serve `Data` from before sending `cad.Result` to a browser. `Draw` does not change the settings it was given, so it can be called again.
+
+*For more examples, see the cases in `./test/testdata/cases/` and the tests in `./test/`.*
 
 
 ### Output

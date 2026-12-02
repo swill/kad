@@ -1,0 +1,15 @@
+{
+  "description": "ISO enter and big-ass enter (w2/h2/x2) and stacked keys (negative x), in a sandwich case so the top layer shows the keycap bounds.",
+  "layout": [
+    ["", "", "", {"w": 2}, ""],
+    ["", "", "", {"x": 0.25, "w": 1.25, "h": 2, "w2": 1.5, "h2": 1, "x2": -0.25}, ""],
+    ["", "", "", ""],
+    ["", "", {"w": 1.5, "h": 2, "w2": 2.25, "h2": 1, "x2": -0.75}, ""],
+    ["", "", {"x": -1}, "", ""]
+  ],
+  "case": {"case-type": "sandwich"},
+  "top-padding": 5,
+  "left-padding": 5,
+  "right-padding": 5,
+  "bottom-padding": 5
+}

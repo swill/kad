@@ -1,0 +1,8 @@
+{
+  "description": "r:0, rx:0 and ry:0 are applied, not ignored as unset: r:0 ends a rotated cluster (the second row is straight), and rx:0/ry:0 move the cluster origin back to 0 after a non-zero origin (the third row goes back to the left side, rotated about the top-left corner). Both rotated rows reach past the origin, so the layout is moved onto the plate.",
+  "layout": [
+    [{"r": -10, "rx": 0, "ry": 0}, "", "", ""],
+    [{"r": 0, "rx": 4, "ry": 0}, "", "", ""],
+    [{"r": 10, "rx": 0, "ry": 0, "y": 2}, "", "", ""]
+  ]
+}

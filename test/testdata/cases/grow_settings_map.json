@@ -1,0 +1,9 @@
+{
+  "description": "Settings given in the first element of the layout (as in KLE raw data): MX switches with grow_x/grow_y enlarging the cut-outs, and padding.",
+  "layout": [
+    {"switch-type": 1, "grow_x": 0.4, "grow_y": 0.2, "top-padding": 3, "bottom-padding": 3},
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "A custom circle with centres but an empty rel_to and no key referencing it: its points are taken relative to the plate centre.",
+  "layout": [
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ],
+  "custom": [
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 5, "rel_to": "", "points": "[0,0]"}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "description": "custom-circle with sides draws a regular polygon with its corners on the circle: a triangle, square, hexagon and octagon in the top row with one flat side at the bottom, the same shapes turned clockwise by angle in the second row, and sides of 0-2 still drawing a circle (right). Added to the plate with op add as well.",
+  "layout": [
+    ["", "", "", "", ""]
+  ],
+  "top-padding": 32,
+  "left-padding": 2,
+  "right-padding": 2,
+  "bottom-padding": 2,
+  "custom": [
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "sides": 3, "rel_to": "[0,0]", "points": "[-x+10,-y+8]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "sides": 4, "rel_to": "[0,0]", "points": "[-x+24,-y+8]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "sides": 6, "rel_to": "[0,0]", "points": "[-x+38,-y+8]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "sides": 8, "rel_to": "[0,0]", "points": "[-x+52,-y+8]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "sides": 3, "angle": 180, "rel_to": "[0,0]", "points": "[-x+10,-y+22]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "sides": 4, "angle": 45, "rel_to": "[0,0]", "points": "[-x+24,-y+22]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "sides": 6, "angle": 30, "rel_to": "[0,0]", "points": "[-x+38,-y+22]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "sides": 5, "angle": 10, "rel_to": "[0,0]", "points": "[-x+52,-y+22]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "sides": 2, "rel_to": "[0,0]", "points": "[x-10,-y+8]"},
+    {"layers": ["switch"], "op": "add", "polygon": "custom-circle", "diameter": 12, "sides": 6, "rel_to": "[0,0]", "points": "[x,0]"}
+  ]
+}

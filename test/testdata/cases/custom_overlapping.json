@@ -1,0 +1,18 @@
+{
+  "description": "Overlapping and crossing cut-outs: custom cuts that overlap switch cut-outs, each other and the plate edge, which the union and difference steps must merge.",
+  "layout": [
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ],
+  "top-padding": 3,
+  "left-padding": 3,
+  "right-padding": 3,
+  "bottom-padding": 3,
+  "custom": [
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-rectangle", "width": 30, "height": 4, "rel_to": "[0,0]", "points": "[-15,0]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 10, "rel_to": "[0,0]", "points": "[10,-5];[14,-5]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-rectangle", "width": 10, "height": 10, "rel_to": "[0,0]", "points": "[x,y]"},
+    {"layers": ["switch"], "op": "add", "polygon": "custom-circle", "diameter": 10, "rel_to": "[0,0]", "points": "[-x,-y]"}
+  ]
+}

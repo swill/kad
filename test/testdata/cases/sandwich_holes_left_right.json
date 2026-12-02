@@ -1,0 +1,13 @@
+{
+  "description": "Sandwich with mount holes only along the left and right edges (top/bottom padding narrower than the edge width).",
+  "layout": [
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ],
+  "case": {"case-type": "sandwich", "mount-holes-num": 6, "mount-holes-size": 3, "mount-holes-edge": 6},
+  "top-padding": 3,
+  "bottom-padding": 3,
+  "left-padding": 10,
+  "right-padding": 10
+}

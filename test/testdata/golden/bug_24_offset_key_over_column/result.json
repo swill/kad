@@ -1,0 +1,11 @@
+{
+  "plates": [
+    {
+      "layer": "switch",
+      "name": "Switch Layer",
+      "width": 85.727,
+      "height": 114.302,
+      "area": 5500.304
+    }
+  ]
+}

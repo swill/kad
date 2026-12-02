@@ -1,0 +1,7 @@
+{
+  "description": "GitHub #17 and #2 (fixed): KLE decals (d:true), used as labels, move the layout along but are not cut.",
+  "layout": [
+    [{"x": 1, "a": 7, "w": 2, "d": true}, "Left Half", {"x": 1, "w": 2, "d": true}, "Right Half"],
+    ["", "", "", "", "", "", ""]
+  ]
+}

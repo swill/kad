@@ -1,0 +1,10 @@
+{
+  "description": "Alps switches and Alps stabilizers at every width with an Alps offset (1.75u, 2u, 2.25u, 2.75u, 6.25u, 6.5u); 1u and 1.5u have none, so the engine falls back to Costar, which has none either. Formerly TestStabAlpsSize.",
+  "switch-type": 4,
+  "stab-type": 4,
+  "layout": [
+    [{"w": 1.5}, "", {"w": 6.5}, ""],
+    [{"w": 1.75}, "", {"w": 6.25}, ""],
+    [{"w": 1}, "", {"w": 2}, "", {"w": 2.25}, "", {"w": 2.75}, ""]
+  ]
+}

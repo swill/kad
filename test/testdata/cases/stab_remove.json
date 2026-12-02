@@ -1,0 +1,8 @@
+{
+  "description": "Stabilizers removed (stab-type 0): wide and tall keys get only a switch cut-out.",
+  "stab-type": 0,
+  "layout": [
+    [{"w": 2}, "", {"w": 2.25}, "", {"h": 2}, ""],
+    [{"w": 6.25}, ""]
+  ]
+}

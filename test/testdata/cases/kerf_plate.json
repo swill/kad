@@ -1,0 +1,10 @@
+{
+  "description": "Global kerf (0.2 mm) on every switch type and stabilizer type, with a filleted plate.",
+  "kerf": 0.2,
+  "fillet": 2,
+  "layout": [
+    [{"_t": 1}, "", {"_t": 2}, "", {"_t": 3}, "", {"_t": 4}, ""],
+    [{"w": 2, "_s": 1}, "", {"w": 2, "_s": 2}, "", {"w": 2, "_s": 3}, ""],
+    [{"w": 2, "_s": 4, "_t": 4}, "", {"w": 6.25}, ""]
+  ]
+}

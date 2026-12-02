@@ -1,0 +1,11 @@
+{
+  "description": "Custom polygons centred on keys with _c, one key referencing two polygons, and a polygon with empty rel_to that only appears where a key references it.",
+  "layout": [
+    ["", {"_c": "0"}, "", "", {"_c": "0,1"}, ""],
+    [{"w": 2, "_c": "1"}, "", ""]
+  ],
+  "custom": [
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-circle", "diameter": 2, "rel_to": "", "points": "[-8.5,-8.5];[8.5,8.5]"},
+    {"layers": ["switch"], "op": "cut", "polygon": "custom-rectangle", "width": 4, "height": 1.5, "rel_to": "", "points": "[0,8.8]"}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "description": "Every custom polygon type cut from several sandwich layers, positioned with x/y expressions and duplicated with several rel_to points.",
+  "layout": [
+    ["Num Lock", "/", "*", "-"],
+    ["7", "8", "9", {"h": 2}, "+"],
+    ["4", "5", "6"],
+    ["1", "2", "3", {"h": 2}, "Enter"],
+    [{"w": 2}, "0", "."]
+  ],
+  "case": {"case-type": "sandwich"},
+  "top-padding": 12,
+  "left-padding": 12,
+  "right-padding": 12,
+  "bottom-padding": 12,
+  "custom": [
+    {"layers": ["switch", "bottom"], "op": "cut", "polygon": "custom-circle", "diameter": 4, "rel_to": "[0,0]", "points": "[-x+6,-y+6];[x-6,-y+6];[x-6,y-6];[-x+6,y-6]"},
+    {"layers": ["bottom"], "op": "cut", "polygon": "custom-superellipse", "radius": 5, "rel_to": "[0,0]", "points": "[0,0]"},
+    {"layers": ["closed", "open"], "op": "cut", "polygon": "custom-rectangle", "width": 6, "height": 3, "rel_to": "[-x+6,0];[x-6,0]", "points": "[0,-10];[0,10]"},
+    {"layers": ["top"], "op": "cut", "polygon": "custom-rounded-rectangle", "width": 20, "height": 6, "radius": 2, "rel_to": "[0,-y+6]", "points": "[0,0]"},
+    {"layers": ["bottom"], "op": "cut", "polygon": "custom-path", "rel_to": "[0,y/2]", "points": "[-8,-4];[8,-4];[0,6]"}
+  ]
+}

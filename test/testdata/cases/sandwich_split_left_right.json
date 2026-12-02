@@ -1,0 +1,13 @@
+{
+  "description": "Sandwich with negative left and right padding, so the middle layers are two separate top and bottom pieces.",
+  "layout": [
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ],
+  "case": {"case-type": "sandwich", "mount-holes-num": 4, "mount-holes-size": 3, "mount-holes-edge": 6},
+  "top-padding": 12,
+  "bottom-padding": 12,
+  "left-padding": -1,
+  "right-padding": -1
+}

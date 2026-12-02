@@ -1,0 +1,8 @@
+{
+  "description": "Per-key kerf (_k) overriding a global 0.1 mm kerf; _k 0 falls back to the global value.",
+  "kerf": 0.1,
+  "layout": [
+    ["", {"_k": 0.3}, "", {"_k": 0}, "", {"_k": 0.5, "_t": 1}, ""],
+    [{"w": 2, "_k": 0.4}, "", {"w": 2}, ""]
+  ]
+}
