@@ -3,6 +3,7 @@ package kad
 import (
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -45,6 +46,8 @@ type Key struct {
 	HasRotateCluster bool `json:"-"`
 	HasXabs          bool `json:"-"`
 	HasYabs          bool `json:"-"`
+
+	switchShape Path // the switch opening around the key centre, before it is turned into place
 }
 
 // GetCherryStabOffset is the distance from the key centre to each stabilizer stem. From 3u up
@@ -206,6 +209,9 @@ func (key *Key) Draw(k *KAD, c Point, ctx Key, init bool) {
 	if key.Width == 6 || (vertical && key.Height == 6) { // off-centre stem: the switch sits 1/2u along the key
 		switch_path.Rel(Point{k.U1 / 2, 0}) // rotated with the key below, so vertical keys shift along their length
 	}
+	// the stabilizer is drawn in this same frame and turned with the switch, so it is
+	// checked against this shape before either is turned into place
+	key.switchShape = switch_path.Copy()
 	if vertical {
 		switch_path.RotatePath(90, Point{0, 0})
 	}
@@ -270,21 +276,61 @@ func (key *Key) placeStab(k *KAD, c Point, ctx Key, vertical, flip_stab bool, pa
 	}
 }
 
-// connectedStab returns a Cherry style stabilizer opening: both housings joined by the
-// channel through the switch opening, or, with connected-stabs off, the two housings on
-// their own, leaving the plate between them and the switch.
+// cherryStabOpenings returns a Cherry style stabilizer opening: both housings joined by
+// the channel through the switch opening, or, with connected-stabs off, the two housings
+// on their own, leaving the plate between them and the switch.
 //
-// The path is drawn as the right housing, from the top of the channel round to its
-// bottom, then the left housing the same way, so each half without its two channel
-// points is a housing.
-func connectedStab(k *KAD, path Path) []Path {
+// path is the joined opening, drawn as the right housing from the top of the channel
+// round to its bottom, then the left housing the same way, so each half without its two
+// channel points is a housing. Each housing has a side notch on its outer side; on its
+// inner side the channel used to cover the same place, so a housing on its own gets the
+// notch mirrored onto its inner side.
+//
+// If a housing on its own would touch the switch opening (the notch of a 2u to 2.75u
+// stabilizer reaches 7.7mm from the key centre, and MX + Alps and Alps openings are 7.8mm
+// wide there), the two cannot be separate, so the key keeps the joined opening.
+func (key *Key) cherryStabOpenings(k *KAD, path Path, s float64) []Path {
 	if k.ConnectedStabs {
 		return []Path{path}
 	}
+	kf := key.Kerf
+	top, bottom := -2.3+kf, 0.5-kf // the side notch, as drawn
+	inner := s - 4.2 + kf          // the inner notch's edge nearest the switch, as drawn
+
+	// the cut edges sit kf outside the drawn paths, so the plate left between the notch
+	// and the switch opening is the drawn gap less 2kf
+	right, left := switchReach(key.switchShape, top, bottom)
+	if inner-kf <= right+kf || inner-kf <= left+kf {
+		return []Path{path}
+	}
+
 	half := len(path) / 2
-	right := append(Path{}, path[1:half-1]...)
-	left := append(Path{}, path[half+1:len(path)-1]...)
-	return []Path{right, left}
+	// each housing runs from one end of its inner side round to the other end, then
+	// back along its inner side through the notch
+	rh := append(Path{}, path[1:half-1]...)
+	rh = append(rh,
+		Point{s - 3.375 + kf, bottom}, Point{s - 4.2 + kf, bottom},
+		Point{s - 4.2 + kf, top}, Point{s - 3.375 + kf, top})
+	lh := append(Path{}, path[half+1:len(path)-1]...)
+	lh = append(lh,
+		Point{-s + 3.375 - kf, top}, Point{-s + 4.2 - kf, top},
+		Point{-s + 4.2 - kf, bottom}, Point{-s + 3.375 - kf, bottom})
+	return []Path{rh, lh}
+}
+
+// switchReach is how far a switch opening reaches to the right and to the left of the key
+// centre between top and bottom. Switch openings are made of horizontal and vertical edges,
+// so the farthest point of any edge in that band is one of its ends.
+func switchReach(shape Path, top, bottom float64) (right, left float64) {
+	for i := range shape {
+		a, b := shape[i], shape[(i+1)%len(shape)]
+		if math.Max(a.Y, b.Y) < top || math.Min(a.Y, b.Y) > bottom {
+			continue // the edge is above or below the band
+		}
+		right = math.Max(right, math.Max(a.X, b.X))
+		left = math.Max(left, -math.Min(a.X, b.X))
+	}
+	return right, left
 }
 
 // path for cherry + costar stabilizer
@@ -308,7 +354,7 @@ func (key *Key) DrawCherryCostarStab(k *KAD, c Point, ctx Key, vertical, flip_st
 		{-s - 1.65 + key.Kerf, -5.53 + key.Kerf}, {-s - 1.65 + key.Kerf, -6.45 + key.Kerf}, {-s + 1.65 - key.Kerf, -6.45 + key.Kerf},
 		{-s + 1.65 - key.Kerf, -5.53 + key.Kerf}, {-s + 3.375 - key.Kerf, -5.53 + key.Kerf}, {-s + 3.375 - key.Kerf, -2.3 + key.Kerf},
 	}
-	key.placeStab(k, c, ctx, vertical, flip_stab, connectedStab(k, stab_path)...)
+	key.placeStab(k, c, ctx, vertical, flip_stab, key.cherryStabOpenings(k, stab_path, s)...)
 }
 
 // path for cherry stabilizer
@@ -330,7 +376,7 @@ func (key *Key) DrawCherryStab(k *KAD, c Point, ctx Key, vertical, flip_stab boo
 		{-s - 3.375 + key.Kerf, -2.3 + key.Kerf}, {-s - 3.375 + key.Kerf, -5.53 + key.Kerf}, {-s + 3.375 - key.Kerf, -5.53 + key.Kerf},
 		{-s + 3.375 - key.Kerf, -2.3 + key.Kerf},
 	}
-	key.placeStab(k, c, ctx, vertical, flip_stab, connectedStab(k, stab_path)...)
+	key.placeStab(k, c, ctx, vertical, flip_stab, key.cherryStabOpenings(k, stab_path, s)...)
 }
 
 // draw the costar stabilizer: two separate openings

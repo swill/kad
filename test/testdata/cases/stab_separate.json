@@ -1,5 +1,5 @@
 {
-  "description": "connected-stabs false: Cherry + Costar stabilizers cut as two housings, each on its own, leaving plate between them and the switch opening, including vertical keys, 4u and 6.25u keys and a rotated cluster (which flips them).",
+  "description": "connected-stabs false: Cherry + Costar stabilizers cut as two housings, each on its own with its side notch on both sides, leaving plate between them and the switch opening, including vertical keys, 4u and 6.25u keys and a rotated cluster (which flips them).",
   "connected-stabs": false,
   "stab-type": 1,
   "layout": [
