@@ -1,0 +1,9 @@
+{
+  "description": "connected-stabs false with MX + Alps switch openings (7.8mm wide at the stabilizer's side notch): a separate housing's inner notch would touch the switch opening on 2u to 2.75u keys, so those keep the joined opening; the 3u and 6.25u stabilizers are clear of the switch and are cut on their own.",
+  "switch-type": 2,
+  "connected-stabs": false,
+  "layout": [
+    [{"w": 2}, "", {"w": 2.75}, "", {"w": 3}, ""],
+    [{"w": 6.25}, ""]
+  ]
+}

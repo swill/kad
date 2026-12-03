@@ -44,7 +44,7 @@ Files are named `<name>_<plate>.<format>`. Run `kad -h` for every flag.
 
 ## Settings Added to the Builder's
 
-- `"connected-stabs": false` cuts each Cherry (`stab-type` 1 or 2) stabilizer housing on its own, leaving plate between it and the switch opening, instead of joining both housings through the switch opening (the default). Costar and Alps stabilizers are always separate.
+- `"connected-stabs": false` cuts each Cherry (`stab-type` 1 or 2) stabilizer housing on its own, with its side notch on both sides, leaving plate between it and the switch opening, instead of joining both housings through the switch opening (the default). Where a housing on its own would touch the switch opening (2u to 2.75u keys with MX + Alps or Alps switch openings), that key keeps the joined opening. Costar and Alps stabilizers are always separate.
 - `"sides": n` on a `custom-circle` (3 or more) draws a regular polygon with its corners on the circle, so `diameter` is its width across the corners (across the flats it is `diameter × cos(180° / n)`). One side is flat at the bottom; `"angle"` turns it clockwise, in degrees.
 
 
