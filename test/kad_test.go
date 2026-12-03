@@ -159,3 +159,60 @@ func TestSeparateStabFallsBackWhenTouchingSwitch(t *testing.T) {
 		}
 	}
 }
+
+// cornerHole draws a 4 hole sandwich case and returns the top-left mount hole's centre,
+// measured from the plate's top-left corner.
+func cornerHole(t *testing.T, fillet, edge, hole float64) kad.Point {
+	t.Helper()
+	cad := kad.New()
+	settings := fmt.Sprintf(`{"fillet":%g,"case":{"case-type":"sandwich","mount-holes-num":4,"mount-holes-size":%g,"mount-holes-edge":%g},
+		"top-padding":%g,"left-padding":%g,"right-padding":%g,"bottom-padding":%g,"layout":[["","",""],["","",""]]}`,
+		fillet, hole, edge, edge, edge, edge, edge)
+	if err := json.Unmarshal([]byte(settings), cad); err != nil {
+		t.Fatal(err)
+	}
+	cad.Result.Formats = []string{kad.FormatSVG}
+	if err := cad.Draw(); err != nil {
+		t.Fatal(err)
+	}
+	best := kad.Point{X: math.Inf(1), Y: math.Inf(1)}
+	for _, p := range cad.Layers[kad.BOTTOMLAYER].KeepPolys {
+		xmin, xmax, ymin, ymax := bbox(p)
+		if xmax-xmin > hole+0.1 { // not a hole
+			continue
+		}
+		c := kad.Point{X: (xmin+xmax)/2 - cad.DMZ, Y: (ymin+ymax)/2 - cad.DMZ}
+		if c.X+c.Y < best.X+best.Y {
+			best = c
+		}
+	}
+	return best
+}
+
+// A corner mount hole is moved to the middle of the material between the rounded corner
+// and the inner edge of the wall when its screw's head, taken as twice the hole's diameter,
+// would reach past the rounded edge, even if the hole itself fits.
+func TestCornerHoleClearsScrewHead(t *testing.T) {
+	const eps = 0.002
+	cases := []struct {
+		name               string
+		fillet, edge, hole float64
+		want               float64 // the hole centre's distance from both plate edges
+	}{
+		// hole at 4,4 is 3.17mm from the rounded edge: the 3mm head fits, so it stays
+		{"head fits", 6, 8, 3, 4},
+		// hole at 4,4 is 2.76mm from the rounded edge: the hole fits, but the head does not
+		{"head crosses", 7, 8, 3, (7*(1-1/math.Sqrt2) + 8) / 2},
+		// hole at 3,3 would be cut by the rounded edge
+		{"hole cut", 8, 6, 3, (8*(1-1/math.Sqrt2) + 6) / 2},
+		// no rounded corner: never moved
+		{"square corner", 0, 6, 3, 3},
+	}
+	for _, c := range cases {
+		got := cornerHole(t, c.fillet, c.edge, c.hole)
+		if math.Abs(got.X-c.want) > eps || math.Abs(got.Y-c.want) > eps {
+			t.Errorf("%s (fillet %g, edge %g, hole %g): corner hole at %.3f,%.3f, want %.3f,%.3f",
+				c.name, c.fillet, c.edge, c.hole, got.X, got.Y, c.want, c.want)
+		}
+	}
+}

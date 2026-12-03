@@ -224,28 +224,46 @@ func (k *KAD) GetSandwichHoles() Path {
 	return points
 }
 
-// clearFilletedCorners moves any mount hole that a rounded plate corner would cut into
-// inward along the corner's diagonal, to the middle of the material between the rounded
-// edge and the inner edge of the case wall. Holes that fit are left where they are.
+// clearFilletedCorners moves a corner mount hole that sits too close to a rounded plate
+// corner inward along the corner's diagonal, to the middle of the material between the
+// rounded edge and the inner edge of the case wall.
+//
+// A hole is too close when the head of its screw would reach past the rounded edge. The
+// head is taken to be twice the diameter of the hole, so a hole is moved when it is closer
+// to the rounded edge than its own diameter, not only when the edge would cut it. It is
+// only moved when the middle leaves the head more room, which it does for the holes kad
+// places in the corners. Only the hole nearest each corner is moved, so a second hole near
+// a corner is never stacked on top of it.
 func (k *KAD) clearFilletedCorners(points Path) Path {
 	r := k.Fillet
 	if r <= 0 {
 		return points
 	}
-	holeR := k.Case.HoleDiameter/2 - k.Kerf
+	headR := k.Case.HoleDiameter                          // the screw head: twice the hole's diameter
 	outline := r * (1 - 1/math.Sqrt2)                     // inset of the rounded edge on the diagonal
 	middle := (outline + 2*k.Kerf + k.Case.EdgeWidth) / 2 // midway to the inner edge of the wall
 	corners := []struct{ x, y, sx, sy float64 }{
 		{k.DMZ, k.DMZ, 1, 1}, {k.DMZ + k.Width, k.DMZ, -1, 1},
 		{k.DMZ, k.DMZ + k.Height, 1, -1}, {k.DMZ + k.Width, k.DMZ + k.Height, -1, -1},
 	}
-	for i, p := range points {
-		for _, c := range corners {
-			ax, ay := c.x+c.sx*r, c.y+c.sy*r // centre of the corner arc
+	for _, c := range corners {
+		ax, ay := c.x+c.sx*r, c.y+c.sy*r // centre of the corner arc
+		// room between a point and the rounded edge, for a point in the corner
+		room := func(p Point) float64 { return r - math.Hypot(p.X-ax, p.Y-ay) }
+
+		nearest, best := -1, math.Inf(1)
+		for i, p := range points {
 			inCorner := (p.X-ax)*c.sx < 0 && (p.Y-ay)*c.sy < 0
-			if inCorner && math.Hypot(p.X-ax, p.Y-ay)+holeR > r {
-				points[i] = Point{c.x + c.sx*middle, c.y + c.sy*middle}
+			if d := math.Hypot(p.X-c.x, p.Y-c.y); inCorner && d < best {
+				nearest, best = i, d
 			}
+		}
+		if nearest < 0 {
+			continue
+		}
+		mid := Point{c.x + c.sx*middle, c.y + c.sy*middle}
+		if p := points[nearest]; room(p) < headR && room(mid) > room(p) {
+			points[nearest] = mid
 		}
 	}
 	return points

@@ -1,0 +1,14 @@
+{
+  "description": "Corner mount holes that fit inside a 7mm rounded corner, but whose screw heads (taken as twice the 3mm hole, 6mm) would reach past the rounded edge, are moved to the middle of the material between the rounded edge and the inner edge of the 8mm wall.",
+  "fillet": 7,
+  "layout": [
+    ["", "", "", ""],
+    [{"w": 2}, "", "", ""],
+    ["", "", {"w": 2}, ""]
+  ],
+  "case": {"case-type": "sandwich", "mount-holes-num": 4, "mount-holes-size": 3, "mount-holes-edge": 8},
+  "top-padding": 8,
+  "left-padding": 8,
+  "right-padding": 8,
+  "bottom-padding": 8
+}
